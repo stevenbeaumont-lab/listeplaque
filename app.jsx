@@ -13734,7 +13734,7 @@ function useLivraisonAccess(userId) {
 // NOEL-HELPERS-START
 const NOEL_DEBUT = "2026-12-01";
 const NOEL_FIN = "2026-12-31";
-const NOEL_SITES = ["Lisieux", "Cherbourg", "Saint-Lô", "Pont Audemer", "Caen VN", "Caen VO"];
+const NOEL_SITES = ["Lisieux", "Cherbourg", "Saint-Lô", "Pont Audemer", "Bernay", "Caen VN", "Caen VO"];
 const NOEL_TYPES = ["VN", "VD", "VO"];
 const NOEL_LISTES = {
   A: { nom: "Rouges", plage: "5 à 20 €", dist: [[5, 20], [10, 20], [15, 20], [20, 20]] },
@@ -13875,7 +13875,8 @@ function noelMapSite(raw, type) {
   if (s.includes("lisieux")) return "Lisieux";
   if (s.includes("cherbourg")) return "Cherbourg";
   if (/(saint|st)[- ]?l[oô]\b/.test(s)) return "Saint-Lô";
-  if (s.includes("pont") || s.includes("bernay")) return "Pont Audemer";
+  if (s.includes("bernay")) return "Bernay";
+  if (s.includes("pont")) return "Pont Audemer";
   const hit = NOEL_SITES.find((x) => x.toLowerCase() === s);
   return hit || null;
 }
@@ -14012,6 +14013,9 @@ function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, 
     ...(initial || {}),
   }));
   const [saving, setSaving] = useState(false);
+  const [rolling, setRolling] = useState(false);
+  const rollRef = useRef(0);
+  useEffect(() => () => clearInterval(rollRef.current), []);
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
   const label = (x) => `${x.ref}${x.designation ? ` — ${x.designation}` : ""}`;
   const onVehicule = (txt) => {
@@ -14020,8 +14024,31 @@ function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, 
     else setF((p) => ({ ...p, vehicule: txt, vehicule_id: null }));
   };
   const dispo = noelMontantsDispo(stock, f.liste, initial && initial.liste === f.liste ? initial.montant : null);
+  // Tirage au sort : une boule au hasard parmi celles qui restent dans la couleur (chaque boule a la même chance), pour les sites qui n'ont pas de sapin physique.
+  const pool = useMemo(() => {
+    const out = [];
+    (stock[f.liste] ? stock[f.liste].paliers : []).forEach((p) => {
+      const rendue = initial && initial.liste === f.liste && initial.montant === p.montant ? 1 : 0;
+      for (let i = 0; i < Math.max(0, p.reste) + rendue; i++) out.push(p.montant);
+    });
+    return out;
+  }, [stock, f.liste, initial]);
+  const rnd = (n) => { try { return crypto.getRandomValues(new Uint32Array(1))[0] % n; } catch (e) { return Math.floor(Math.random() * n); } };
+  const tirer = () => {
+    if (!pool.length || rolling) return;
+    const final = pool[rnd(pool.length)];
+    const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (reduce) { set("montant", final); return; }
+    setRolling(true);
+    let n = 0;
+    rollRef.current = setInterval(() => {
+      n++;
+      if (n >= 16) { clearInterval(rollRef.current); setF((p) => ({ ...p, montant: final })); setRolling(false); }
+      else setF((p) => ({ ...p, montant: pool[rnd(pool.length)] }));
+    }, 70 + n * 8);
+  };
   const submit = async () => {
-    if (!f.vendeur.trim()) return;
+    if (!f.vendeur.trim() || rolling) return;
     setSaving(true);
     const row = {
       date_vente: f.date_vente, site: f.site, vendeur: f.vendeur.trim(), type: f.type, vehicule: f.vehicule.trim(), vehicule_id: f.vehicule_id,
@@ -14060,10 +14087,14 @@ function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, 
             <Check k="mise_route">Mise à la route</Check><Check k="dossier_complet">Dossier complet</Check>
           </div>
           <div className="col-span-2"><div className={s.label}>Boule tirée</div>
-            <select className={s.input} value={f.montant == null ? "" : f.montant} onChange={(e) => set("montant", e.target.value === "" ? null : Number(e.target.value))}>
-              <option value="">Pas encore tirée</option>
-              {dispo.map((m) => <option key={m} value={m}>{m} €</option>)}
-            </select>
+            <div className="flex gap-2">
+              <select className={s.input} disabled={rolling} value={f.montant == null ? "" : f.montant} onChange={(e) => set("montant", e.target.value === "" ? null : Number(e.target.value))}>
+                <option value="">Pas encore tirée</option>
+                {(f.montant != null && !dispo.includes(Number(f.montant)) ? [...dispo, Number(f.montant)] : dispo).map((m) => <option key={m} value={m}>{m} €</option>)}
+              </select>
+              <button type="button" disabled={!pool.length || rolling} onClick={tirer} className="shrink-0 rounded-lg border border-[#c9a86a]/50 bg-[#c9a86a]/15 px-3 py-2 text-sm font-bold text-[#f4ead8] transition-colors hover:bg-[#c9a86a]/25 disabled:opacity-40">{rolling ? "Tirage…" : f.montant == null ? "Tirer au sort" : "Retirer"}</button>
+            </div>
+            <div className="mt-1 text-[11px] text-[#f4ead8]/50">Tirage au sort : une boule au hasard parmi les {pool.length} restantes en {NOEL_CHIP[f.liste].label.toLowerCase()}, sans sapin physique.</div>
             {!dispo.length && <div className="mt-1 text-xs text-[#e6c277]">Plus aucune boule disponible dans cette couleur.</div>}
           </div>
           <label className={`col-span-2 flex cursor-pointer items-center gap-2 text-sm ${s.title}`}><input type="checkbox" checked={f.annule} onChange={(e) => set("annule", e.target.checked)} />Prime annulée (dossier incomplet, boule autodétruite…)</label>
