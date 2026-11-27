@@ -5,7 +5,7 @@ import {
   Car, Truck, Search, Bell, Sun, Moon, RefreshCw,
   Upload, X, ChevronRight, User, AlertTriangle,
   RotateCcw, FileSpreadsheet, Zap, SlidersHorizontal, CheckCircle2,
-  CalendarClock, History, Info, Trash2, Plus, Download, Lock, Bookmark, Layers, Users, TrendingUp, List, LayoutGrid, FileText, Settings, ArrowRightLeft, Trophy, MessageSquare, FolderOpen, Target, Megaphone, ChevronLeft, Check, Repeat, Flag, BellRing, Sparkles, Paperclip, ExternalLink, Phone, CalendarPlus, Printer, Copy, Pencil, MapPin,
+  CalendarClock, History, Info, Trash2, Plus, Download, Lock, Bookmark, Layers, Users, TrendingUp, List, LayoutGrid, FileText, Settings, ArrowRightLeft, Trophy, MessageSquare, FolderOpen, Target, Megaphone, ChevronLeft, Check, Repeat, Flag, BellRing, Sparkles, Paperclip, ExternalLink, Phone, CalendarPlus, Printer, Copy, Pencil, MapPin, TreePine, Gift,
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -819,6 +819,7 @@ const NAV_ICONS = {
   prospection: Target,
   marketing: Megaphone,
   livraison: CheckCircle2,
+  noel: TreePine,
   challenge: Trophy,
   dashboard: TrendingUp,
   dossiers: FileText,
@@ -829,7 +830,7 @@ const NAV_ICONS = {
   accidentes: AlertTriangle,
   rdv: CalendarClock,
 };
-function buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison) {
+function buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel) {
   return [
     { id: "vehicules", label: "Véhicules", group: "Stock" },
     { id: "logistique", label: "Logistique", group: "Stock" },
@@ -838,13 +839,14 @@ function buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarke
     permissions.dossiers && { id: "dossiers", label: "Dossiers", count: dossierUnmatchedCount, group: "Commercial" },
     canMarketing && { id: "marketing", label: "Marketing", group: "Commercial" },
     canLivraison && { id: "livraison", label: "En livraison", group: "Commercial" },
+    canNoel && { id: "noel", label: "Boules de Noël", group: "Commercial" },
     rdvMe && { id: "rdv", label: rdvMe.role === "admin" ? "Rapports RDV" : "Mes RDV", group: "Commercial", beta: true, count: rdvOverdueCount },
     permissions.dashboard && { id: "dashboard", label: "Tableau de bord", group: "Pilotage" },
     permissions.vendeurs && { id: "reglages", label: "Réglages", group: "Administration" },
   ].filter(Boolean);
 }
-function Sidebar({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, permissions, vendorName, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison }) {
-  const items = buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison);
+function Sidebar({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, permissions, vendorName, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel }) {
+  const items = buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel);
   let lastGroup = null;
   return (
     <nav className="sticky top-20 flex w-52 shrink-0 flex-col gap-0.5 self-start">
@@ -884,8 +886,8 @@ function Sidebar({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, perm
   );
 }
 
-function Tabs({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, permissions, vendorName, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison }) {
-  const items = buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison);
+function Tabs({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, permissions, vendorName, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel }) {
+  const items = buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel);
   let lastGroup = null;
   return (
     <div className={`flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border p-1 ${dark ? "bg-zinc-900/60 border-zinc-800" : "bg-white border-stone-200 shadow-sm"}`} style={{ scrollbarWidth: "none" }}>
@@ -985,6 +987,7 @@ function TopBar({ dark, setDark, vendorName, onOpenPasswordModal, onLogout, onIm
                 {navAccess?.prospect && <li><span className={`font-semibold ${dark ? "text-zinc-200" : "text-stone-700"}`}>Prospection</span> — carte et suivi des prospects B2B</li>}
                 <li><span className={`font-semibold ${dark ? "text-zinc-200" : "text-stone-700"}`}>Dossiers</span> — import MyAna, attribution des ventes</li>
                 {navAccess?.livraison && <li><span className={`font-semibold ${dark ? "text-zinc-200" : "text-stone-700"}`}>En livraison</span> — planning des livraisons et préparation (Saint-Lô)</li>}
+                {navAccess?.noel && <li><span className={`font-semibold ${dark ? "text-zinc-200" : "text-stone-700"}`}>Boules de Noël</span> — opération du 1er au 31 décembre : ventes, boules restantes, bonus et primes</li>}
                 {navAccess?.marketing && <li><span className={`font-semibold ${dark ? "text-zinc-200" : "text-stone-700"}`}>Marketing</span> — projets, tâches et relances</li>}
                 {navAccess?.rdv && <li><span className={`font-semibold ${dark ? "text-zinc-200" : "text-stone-700"}`}>{navAccess.rdv === "admin" ? "Rapports RDV" : "Mes RDV"}</span> — rendez-vous clients et suivi</li>}
                 <li><span className={`font-semibold ${dark ? "text-zinc-200" : "text-stone-700"}`}>Tableau de bord</span> — statistiques et tendances</li>
@@ -13718,6 +13721,563 @@ function useLivraisonAccess(userId) {
   return droit;
 }
 
+// ───────────── Opération Boules de Noël 2026 (accès restreint : Steven + Jean-Baptiste) ─────────────
+// NOEL-HELPERS-START
+const NOEL_DEBUT = "2026-12-01";
+const NOEL_FIN = "2026-12-31";
+const NOEL_SITES = ["Lisieux", "Cherbourg", "Saint-Lô", "Pont Audemer", "Caen VN", "Caen VO"];
+const NOEL_TYPES = ["VN", "VD", "VO"];
+const NOEL_LISTES = {
+  A: { nom: "Rouges", plage: "5 à 20 €", dist: [[5, 20], [10, 20], [15, 20], [20, 20]] },
+  B: { nom: "Argent", plage: "30 à 50 €", dist: [[30, 20], [40, 15], [50, 15]] },
+  C: { nom: "Or", plage: "60 à 180 €", dist: [[60, 6], [70, 6], [80, 2], [90, 2], [100, 2], [110, 2], [120, 2], [130, 2], [140, 2], [150, 2], [180, 2]] },
+};
+const NOEL_SEUILS = {
+  "Lisieux": { A: 10, B: 17, C: 25 },
+  "Cherbourg": { A: 10, B: 17, C: 25 },
+  "Saint-Lô": { A: 10, B: 17, C: 25 },
+  "Pont Audemer": { A: 7, B: 13, C: 20 },
+  "Caen VN": { A: 10, B: 20, C: 30 },
+  "Caen VO": { A: 7, B: 13, C: 20 },
+};
+const NOEL_OBJECTIFS = {
+  VN: { financement: 45, onecare: 20, mise_route: 65 },
+  VO: { financement: 25, onecare: 30, mise_route: 55 },
+};
+const NOEL_ABATTEMENT = { financement: 25, onecare: 25, mise_route: 10 };
+const NOEL_CRITERES = [["financement", "Financement"], ["onecare", "OneCare"], ["mise_route", "Mise à la route"]];
+
+// Les VD comptent avec les VN pour les objectifs ; seuls les VO ont leurs propres objectifs.
+function noelGroupe(type) { return type === "VO" ? "VO" : "VN"; }
+
+// Stock de boules : total prévu − boules tirées (ventes avec montant, annulées comprises : la boule a bien été tirée) − boules bonus remises.
+function noelStock(ventes, bonus) {
+  const drawn = { A: {}, B: {}, C: {} };
+  const add = (liste, montant) => {
+    if (!drawn[liste] || montant == null) return;
+    drawn[liste][montant] = (drawn[liste][montant] || 0) + 1;
+  };
+  (ventes || []).forEach((v) => add(v.liste, v.montant));
+  (bonus || []).forEach((b) => add(b.liste, b.montant));
+  const out = {};
+  for (const liste of Object.keys(NOEL_LISTES)) {
+    const paliers = NOEL_LISTES[liste].dist.map(([montant, total]) => {
+      const tires = drawn[liste][montant] || 0;
+      return { montant, total, tires, reste: total - tires };
+    });
+    const total = paliers.reduce((s, p) => s + p.total, 0);
+    const tires = paliers.reduce((s, p) => s + Math.min(p.tires, p.total), 0);
+    const horsPalier = Object.keys(drawn[liste]).filter((m) => !paliers.some((p) => String(p.montant) === m)).length;
+    out[liste] = { paliers, total, tires, reste: total - tires, horsPalier };
+  }
+  return out;
+}
+
+// Montants proposés au tirage : ceux qu'il reste dans la liste (+ le montant déjà enregistré sur la vente en cours de modification).
+function noelMontantsDispo(stock, liste, courant) {
+  const s = stock[liste];
+  if (!s) return [];
+  return s.paliers.filter((p) => p.reste > 0 || p.montant === courant).map((p) => p.montant);
+}
+
+// Bonus secrétaires : la Nème boule d'une couleur sur un site donne droit à une boule bonus de cette couleur.
+function noelBonusSites(ventes, bonus) {
+  return NOEL_SITES.map((site) => ({
+    site,
+    listes: ["A", "B", "C"].map((liste) => {
+      const count = (ventes || []).filter((v) => v.site === site && v.liste === liste && !v.annule).length;
+      const seuil = NOEL_SEUILS[site][liste];
+      const remis = (bonus || []).find((b) => b.site === site && b.liste === liste) || null;
+      return { liste, count, seuil, atteint: count >= seuil, remis };
+    }),
+  }));
+}
+
+// Primes par vendeur : brut = somme des boules des ventes non annulées ; abattement cumulé si un objectif n'est pas atteint.
+function noelPrimes(ventes) {
+  const map = new Map();
+  (ventes || []).filter((v) => !v.annule).forEach((v) => {
+    const nom = (v.vendeur || "").trim() || "—";
+    if (!map.has(nom)) map.set(nom, { nom, VN: [], VO: [] });
+    map.get(nom)[noelGroupe(v.type)].push(v);
+  });
+  const rows = [...map.values()].map((p) => {
+    const groupes = {};
+    let brut = 0;
+    let net = 0;
+    let incomplets = 0;
+    for (const g of ["VN", "VO"]) {
+      const list = p[g];
+      const n = list.length;
+      const gBrut = list.reduce((s, v) => s + (v.montant || 0), 0);
+      const taux = {};
+      let abattement = 0;
+      const manque = [];
+      for (const [k] of NOEL_CRITERES) {
+        const t = n ? Math.round((list.filter((v) => v[k]).length / n) * 100) : null;
+        taux[k] = t;
+        if (n && t < NOEL_OBJECTIFS[g][k]) { abattement += NOEL_ABATTEMENT[k]; manque.push(k); }
+      }
+      abattement = Math.min(100, abattement);
+      const gNet = Math.round(gBrut * (1 - abattement / 100));
+      const gIncomplets = list.filter((v) => !v.dossier_complet).length;
+      groupes[g] = { n, brut: gBrut, taux, manque, abattement, net: gNet, incomplets: gIncomplets };
+      brut += gBrut;
+      net += gNet;
+      incomplets += gIncomplets;
+    }
+    return { nom: p.nom, groupes, brut, net, incomplets, n: groupes.VN.n + groupes.VO.n };
+  });
+  return rows.sort((a, b) => b.net - a.net || a.nom.localeCompare(b.nom, "fr"));
+}
+
+function noelNormListe(v) {
+  const s = String(v == null ? "" : v).trim().toLowerCase();
+  if (!s) return null;
+  if (s === "a" || s.startsWith("a ") || s.includes("rouge") || s === "liste a") return "A";
+  if (s === "b" || s.startsWith("b ") || s.includes("argent") || s === "liste b") return "B";
+  if (s === "c" || s.startsWith("c ") || s === "or" || s.includes("doré") || s.includes("dore") || s === "liste c" || s.includes("gold")) return "C";
+  return null;
+}
+function noelNormType(v) {
+  const s = String(v == null ? "" : v).trim().toLowerCase();
+  if (!s) return null;
+  if (s === "vo" || s.includes("occasion")) return "VO";
+  if (s === "vd" || s.includes("démo") || s.includes("demo")) return "VD";
+  if (s === "vn" || s.includes("neuf")) return "VN";
+  return null;
+}
+// Transforme une ligne d'import (clés en minuscules) en véhicule. Les colonnes sont devinées d'après leur titre ; la ligne brute est conservée dans « infos ».
+function noelMapVehicule(row) {
+  const keys = Object.keys(row);
+  const find = (re) => keys.find((k) => re.test(k) && String(row[k] == null ? "" : row[k]).trim() !== "");
+  const val = (k) => (k ? String(row[k]).trim() : "");
+  const kRef = find(/^(réf|ref|référence|reference|n° ?stock|stock|immat|immatriculation|n° ?s[ée]rie|vin|n°|numéro|numero)/);
+  const kDes = find(/(désignation|designation|modèle|modele|description|véhicule|vehicule|version|libellé|libelle)/);
+  const kTyp = find(/^(type|nature|famille)/);
+  const kLis = find(/(liste|couleur|boule)/);
+  const kSit = find(/(site|concession|agence|localisation)/);
+  const ref = val(kRef);
+  const infos = {};
+  keys.forEach((k) => { const x = row[k]; if (x !== "" && x != null) infos[k] = typeof x === "object" ? String(x) : x; });
+  return {
+    ref,
+    designation: val(kDes) || null,
+    type: noelNormType(val(kTyp)),
+    liste: noelNormListe(val(kLis)),
+    site: val(kSit) || null,
+    infos,
+  };
+}
+function noelEuro(n) { return `${Math.round(n || 0).toLocaleString("fr-FR")} €`; }
+// NOEL-HELPERS-END
+
+function useNoelAccess(userId) {
+  const [ok, setOk] = useState(undefined);
+  useEffect(() => {
+    let alive = true;
+    if (!userId) return undefined;
+    (async () => {
+      let r = false;
+      try { const x = await supabase.rpc("noel_is_member"); r = x.data === true; } catch (e) { r = false; }
+      if (alive) setOk(r);
+    })();
+    return () => { alive = false; };
+  }, [userId]);
+  return ok;
+}
+
+function useNoel() {
+  const [ventes, setVentes] = useState([]);
+  const [bonus, setBonus] = useState([]);
+  const [vehicules, setVehicules] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    try {
+      const [a, b, c] = await Promise.all([
+        supabase.from("noel_ventes").select("*").order("date_vente", { ascending: false }).order("created_at", { ascending: false }).limit(2000),
+        supabase.from("noel_bonus").select("*"),
+        supabase.from("noel_vehicules").select("*").order("ref").limit(5000),
+      ]);
+      const err = a.error || b.error || c.error;
+      if (err) throw err;
+      setVentes(a.data || []);
+      setBonus(b.data || []);
+      setVehicules(c.data || []);
+      setError("");
+    } catch (e) {
+      setError(e.message || String(e));
+    }
+    setLoading(false);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const run = async (q) => { const r = await q; if (r.error) throw r.error; await load(); return r.data; };
+  return {
+    ventes, bonus, vehicules, loading, error, reload: load,
+    saveVente: (row, id) => run(id ? supabase.from("noel_ventes").update(row).eq("id", id) : supabase.from("noel_ventes").insert(row)),
+    deleteVente: (id) => run(supabase.from("noel_ventes").delete().eq("id", id)),
+    remettreBonus: (site, liste, montant) => run(supabase.from("noel_bonus").upsert({ site, liste, montant, remis_le: new Date().toISOString() })),
+    annulerBonus: (site, liste) => run(supabase.from("noel_bonus").delete().eq("site", site).eq("liste", liste)),
+    addVehicules: async (rows) => {
+      for (let i = 0; i < rows.length; i += 200) {
+        const r = await supabase.from("noel_vehicules").insert(rows.slice(i, i + 200));
+        if (r.error) throw r.error;
+      }
+      await load();
+    },
+    deleteVehicule: (id) => run(supabase.from("noel_vehicules").delete().eq("id", id)),
+    clearVehicules: () => run(supabase.from("noel_vehicules").delete().not("id", "is", null)),
+  };
+}
+
+const NOEL_CHIP = {
+  A: { label: "Rouge", cls: "bg-red-600 text-white", soft: "bg-red-500/15 text-red-600", bar: "bg-red-500" },
+  B: { label: "Argent", cls: "bg-slate-400 text-white", soft: "bg-slate-400/20 text-slate-500", bar: "bg-slate-400" },
+  C: { label: "Or", cls: "bg-amber-500 text-white", soft: "bg-amber-500/15 text-amber-600", bar: "bg-amber-500" },
+};
+function NoelListeChip({ liste, soft }) {
+  const c = NOEL_CHIP[liste];
+  if (!c) return null;
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${soft ? c.soft : c.cls}`}>{liste} · {c.label}</span>;
+}
+
+function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, onDelete, onClose }) {
+  const s = marketingStyles(dark);
+  const today = prospectionTodayISO();
+  const [f, setF] = useState(() => ({
+    date_vente: today < NOEL_DEBUT ? NOEL_DEBUT : today > NOEL_FIN ? NOEL_FIN : today,
+    site: "Saint-Lô", vendeur: "", type: "VN", vehicule: "", vehicule_id: null, liste: "A",
+    financement: false, onecare: false, mise_route: false, dossier_complet: false,
+    montant: null, annule: false, motif_annulation: "", note: "",
+    ...(initial || {}),
+  }));
+  const [saving, setSaving] = useState(false);
+  const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
+  const label = (x) => `${x.ref}${x.designation ? ` — ${x.designation}` : ""}`;
+  const onVehicule = (txt) => {
+    const hit = vehicules.find((x) => label(x) === txt);
+    if (hit) setF((p) => ({ ...p, vehicule: txt, vehicule_id: hit.id, liste: hit.liste || p.liste, type: hit.type || p.type, site: hit.site && NOEL_SITES.includes(hit.site) ? hit.site : p.site, montant: (hit.liste && hit.liste !== p.liste) ? null : p.montant }));
+    else setF((p) => ({ ...p, vehicule: txt, vehicule_id: null }));
+  };
+  const dispo = noelMontantsDispo(stock, f.liste, initial && initial.liste === f.liste ? initial.montant : null);
+  const submit = async () => {
+    if (!f.vendeur.trim()) return;
+    setSaving(true);
+    const row = {
+      date_vente: f.date_vente, site: f.site, vendeur: f.vendeur.trim(), type: f.type, vehicule: f.vehicule.trim(), vehicule_id: f.vehicule_id,
+      liste: f.liste, financement: !!f.financement, onecare: !!f.onecare, mise_route: !!f.mise_route, dossier_complet: !!f.dossier_complet,
+      montant: f.montant === "" || f.montant == null ? null : Number(f.montant),
+      tire_le: f.montant === "" || f.montant == null ? null : (initial && initial.tire_le) || new Date().toISOString(),
+      annule: !!f.annule, motif_annulation: f.annule ? (f.motif_annulation || "").trim() || null : null, note: (f.note || "").trim() || null,
+    };
+    try { await onSave(row, initial && initial.id); onClose(); } catch (e) { setSaving(false); }
+  };
+  const Check = ({ k, children }) => (
+    <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${f[k] ? (dark ? "border-blue-700/60 bg-blue-950/30" : "border-blue-300 bg-blue-50") : (dark ? "border-zinc-800" : "border-stone-200")} ${s.title}`}>
+      <input type="checkbox" checked={!!f[k]} onChange={(e) => set(k, e.target.checked)} />{children}
+    </label>
+  );
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border p-4 sm:max-w-lg sm:rounded-2xl ${dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white"}`} onClick={(e) => e.stopPropagation()}>
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className={`text-base font-bold ${s.title}`}>{initial && initial.id ? "Modifier la vente" : "Nouvelle vente"}</h3>
+          <button onClick={onClose} className={s.muted}><X size={18} /></button>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><div className={s.label}>Date</div><input type="date" min={NOEL_DEBUT} max={NOEL_FIN} className={s.input} value={f.date_vente} onChange={(e) => set("date_vente", e.target.value)} /></div>
+          <div><div className={s.label}>Site</div><select className={s.input} value={f.site} onChange={(e) => set("site", e.target.value)}>{NOEL_SITES.map((x) => <option key={x}>{x}</option>)}</select></div>
+          <div><div className={s.label}>Vendeur</div><input className={s.input} list="noel-vendeurs" value={f.vendeur} onChange={(e) => set("vendeur", e.target.value)} placeholder="Nom" /><datalist id="noel-vendeurs">{vendeurNames.map((n) => <option key={n} value={n} />)}</datalist></div>
+          <div><div className={s.label}>Type</div><select className={s.input} value={f.type} onChange={(e) => set("type", e.target.value)}>{NOEL_TYPES.map((x) => <option key={x}>{x}</option>)}</select></div>
+          <div className="col-span-2"><div className={s.label}>Véhicule</div><input className={s.input} list="noel-vehicules" value={f.vehicule} onChange={(e) => onVehicule(e.target.value)} placeholder={vehicules.length ? "Choisir dans la liste ou saisir" : "Référence, modèle…"} />
+            <datalist id="noel-vehicules">{vehicules.slice(0, 1500).map((x) => <option key={x.id} value={label(x)} />)}</datalist></div>
+          <div className="col-span-2"><div className={s.label}>Couleur de la liste</div>
+            <div className="flex gap-2">{["A", "B", "C"].map((l) => (
+              <button key={l} type="button" onClick={() => setF((p) => ({ ...p, liste: l, montant: null }))} className={`flex-1 rounded-lg border px-2 py-2 text-sm font-bold ${f.liste === l ? NOEL_CHIP[l].cls + " border-transparent" : (dark ? "border-zinc-700 text-zinc-300" : "border-stone-300 text-stone-600")}`}>{l} · {NOEL_CHIP[l].label}</button>
+            ))}</div></div>
+          <div className="col-span-2 grid grid-cols-2 gap-2">
+            <Check k="financement">Financement</Check><Check k="onecare">OneCare</Check>
+            <Check k="mise_route">Mise à la route</Check><Check k="dossier_complet">Dossier complet</Check>
+          </div>
+          <div className="col-span-2"><div className={s.label}>Boule tirée</div>
+            <select className={s.input} value={f.montant == null ? "" : f.montant} onChange={(e) => set("montant", e.target.value === "" ? null : Number(e.target.value))}>
+              <option value="">Pas encore tirée</option>
+              {dispo.map((m) => <option key={m} value={m}>{m} €</option>)}
+            </select>
+            {!dispo.length && <div className="mt-1 text-xs text-amber-600">Plus aucune boule disponible dans cette couleur.</div>}
+          </div>
+          <label className={`col-span-2 flex cursor-pointer items-center gap-2 text-sm ${s.title}`}><input type="checkbox" checked={f.annule} onChange={(e) => set("annule", e.target.checked)} />Prime annulée (dossier incomplet, boule autodétruite…)</label>
+          {f.annule && <div className="col-span-2"><input className={s.input} list="noel-motifs" value={f.motif_annulation || ""} onChange={(e) => set("motif_annulation", e.target.value)} placeholder="Motif" /><datalist id="noel-motifs"><option value="Dossier incomplet à la livraison" /><option value="Dépassement d'opération (VN/VD)" /><option value="Remise supérieure à la mise à disposition (VO)" /></datalist></div>}
+          <div className="col-span-2"><input className={s.input} value={f.note || ""} onChange={(e) => set("note", e.target.value)} placeholder="Note (facultatif)" /></div>
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-2">
+          {initial && initial.id ? <button className="text-sm font-semibold text-red-600" onClick={async () => { if (window.confirm("Supprimer cette vente ?")) { try { await onDelete(initial.id); onClose(); } catch (e) { /* toast déjà affiché */ } } }}>Supprimer</button> : <span />}
+          <div className="flex gap-2"><button className={s.ghostBtn} onClick={onClose}>Annuler</button><button className={s.primaryBtn} disabled={saving || !f.vendeur.trim()} onClick={submit}>Enregistrer</button></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NoelTab({ dark, vendeursList, showToast }) {
+  const s = marketingStyles(dark);
+  const d = useNoel();
+  const [view, setView] = useState("ventes");
+  const [form, setForm] = useState(null);
+  const [rules, setRules] = useState(false);
+  const [fSite, setFSite] = useState("");
+  const [fListe, setFListe] = useState("");
+  const [q, setQ] = useState("");
+  const stock = useMemo(() => noelStock(d.ventes, d.bonus), [d.ventes, d.bonus]);
+  const bonusSites = useMemo(() => noelBonusSites(d.ventes, d.bonus), [d.ventes, d.bonus]);
+  const primes = useMemo(() => noelPrimes(d.ventes), [d.ventes]);
+  const vendeurNames = useMemo(() => {
+    const set = new Set((vendeursList || []).filter((v) => !["Secrétariat", "Préparateur", "Marketing"].includes(v.role)).map((v) => v.nom));
+    d.ventes.forEach((v) => v.vendeur && set.add(v.vendeur));
+    return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
+  }, [vendeursList, d.ventes]);
+  const guard = (fn, msg) => async (...a) => { try { return await fn(...a); } catch (e) { showToast(`${msg} : ${e.message || e}`, { type: "error" }); throw e; } };
+  const save = guard(d.saveVente, "Enregistrement impossible");
+  const del = guard(d.deleteVente, "Suppression impossible");
+
+  const actives = d.ventes.filter((v) => !v.annule);
+  const tires = stock.A.tires + stock.B.tires + stock.C.tires;
+  const brut = actives.reduce((t, v) => t + (v.montant || 0), 0);
+  const filtered = d.ventes.filter((v) => (!fSite || v.site === fSite) && (!fListe || v.liste === fListe) && (!q.trim() || [v.vendeur, v.vehicule, v.note, v.motif_annulation].some((x) => (x || "").toLowerCase().includes(q.trim().toLowerCase()))));
+  const views = [["ventes", "Ventes"], ["boules", "Boules"], ["primes", "Primes"], ["vehicules", `Véhicules${d.vehicules.length ? ` (${d.vehicules.length})` : ""}`]];
+
+  return (
+    <div className="space-y-4">
+      <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${dark ? "border-zinc-800 bg-gradient-to-r from-red-950/40 to-emerald-950/30" : "border-stone-200 bg-gradient-to-r from-red-50 to-emerald-50"}`}>
+        <div className="flex items-center gap-3">
+          <TreePine size={30} className="text-emerald-600" />
+          <div>
+            <div className={`text-base font-bold ${s.title}`}>Opération Boules de Noël</div>
+            <div className={`text-xs ${s.sub}`}>1er au 31 décembre 2026 · VN, VD et VO · accès réservé</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-4 text-center">
+          <div><div className={`text-lg font-bold ${s.title}`}>{actives.length}</div><div className={`text-[11px] ${s.sub}`}>ventes</div></div>
+          <div><div className={`text-lg font-bold ${s.title}`}>{tires}<span className={`text-xs font-normal ${s.sub}`}>/160</span></div><div className={`text-[11px] ${s.sub}`}>boules tirées</div></div>
+          <div><div className={`text-lg font-bold ${s.title}`}>{noelEuro(brut)}</div><div className={`text-[11px] ${s.sub}`}>primes brutes</div></div>
+        </div>
+      </div>
+      {d.error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-600">Chargement impossible : {d.error}</div>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-1.5">
+          {views.map(([id, lab]) => (
+            <button key={id} onClick={() => setView(id)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${view === id ? "bg-blue-700 text-white" : dark ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}>{lab}</button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button className={s.ghostBtn} onClick={() => setRules((r) => !r)}>Règles</button>
+          <button className={s.primaryBtn} onClick={() => setForm({})}><Plus size={14} className="mr-1 inline" />Vente</button>
+        </div>
+      </div>
+      {rules && (
+        <div className={`space-y-1.5 rounded-xl border p-4 text-sm ${s.card} ${s.muted}`}>
+          <div><b className={s.title}>Principe :</b> chaque vente VN, VD ou VO du 1er au 31 décembre fait gagner une boule (5 à 180 €). 160 boules : 80 rouges (5-20 €), 50 argent (30-50 €), 30 or (60-180 €).</div>
+          <div><b className={s.title}>Bonus secrétaires :</b> dès que le site atteint la Nème boule d'une couleur (tableau dans « Boules »), une boule bonus de cette couleur est offerte.</div>
+          <div><b className={s.title}>Objectifs :</b> VN financement 45 % · OneCare 20 % · mise à la route 65 %. VO financement 25 % · OneCare 30 % · mise à la route 55 %. Objectif manqué : −25 % (financement), −25 % (OneCare), −10 % (mise à la route).</div>
+          <div><b className={s.title}>Dossier complet à la livraison</b> sinon la prime est annulée. <b className={s.title}>La boule s'autodétruit</b> en cas de dépassement d'opération (VN/VD) ou de remise supérieure à la mise à disposition complète (VO).</div>
+          <div className={`text-xs ${s.sub}`}>Hypothèses de l'outil : 1 vente = 1 boule ; les VD comptent avec les VN ; abattements additionnés ; une vente annulée garde sa boule tirée (stock) mais ne compte ni pour les bonus ni pour les primes.</div>
+        </div>
+      )}
+
+      {view === "ventes" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <input className={`${s.input} !w-auto min-w-[180px] flex-1`} placeholder="Rechercher vendeur, véhicule…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select className={`${s.input} !w-auto`} value={fSite} onChange={(e) => setFSite(e.target.value)}><option value="">Tous les sites</option>{NOEL_SITES.map((x) => <option key={x}>{x}</option>)}</select>
+            <select className={`${s.input} !w-auto`} value={fListe} onChange={(e) => setFListe(e.target.value)}><option value="">Toutes couleurs</option>{["A", "B", "C"].map((x) => <option key={x} value={x}>{x} · {NOEL_CHIP[x].label}</option>)}</select>
+          </div>
+          {d.loading ? <div className={`py-8 text-center text-sm ${s.sub}`}>Chargement…</div> : !filtered.length ? (
+            <div className={`rounded-xl border border-dashed py-10 text-center text-sm ${dark ? "border-zinc-800" : "border-stone-300"} ${s.sub}`}>{d.ventes.length ? "Aucune vente pour ce filtre." : "Aucune vente enregistrée. L'opération démarre le 1er décembre."}</div>
+          ) : (
+            <div className={`divide-y overflow-hidden rounded-xl border ${dark ? "divide-zinc-800 border-zinc-800" : "divide-stone-100 border-stone-200"}`}>
+              {filtered.map((v) => (
+                <button key={v.id} onClick={() => setForm(v)} className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors ${dark ? "hover:bg-zinc-900" : "hover:bg-stone-50"} ${v.annule ? "opacity-60" : ""}`}>
+                  <NoelListeChip liste={v.liste} />
+                  <div className="min-w-0 flex-1">
+                    <div className={`truncate text-sm font-semibold ${s.title} ${v.annule ? "line-through" : ""}`}>{v.vendeur} <span className={`font-normal ${s.sub}`}>· {v.type} · {v.site}</span></div>
+                    <div className={`truncate text-xs ${s.sub}`}>{new Date(v.date_vente + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{v.vehicule ? ` · ${v.vehicule}` : ""}{v.annule && v.motif_annulation ? ` · annulée : ${v.motif_annulation}` : ""}</div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5 text-[11px] font-bold">
+                    {v.financement && <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-blue-600">Fin.</span>}
+                    {v.onecare && <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-violet-600">OC</span>}
+                    {v.mise_route && <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-600">MAD</span>}
+                    {!v.dossier_complet && !v.annule && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-600" title="Dossier à compléter">Dossier</span>}
+                  </div>
+                  <div className={`w-16 shrink-0 text-right text-sm font-bold ${v.montant == null ? s.sub : s.title}`}>{v.montant == null ? "à tirer" : `${v.montant} €`}</div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === "boules" && (
+        <div className="space-y-4">
+          <div className="grid gap-3 md:grid-cols-3">
+            {["A", "B", "C"].map((l) => {
+              const st = stock[l];
+              return (
+                <div key={l} className={`rounded-xl border p-3 ${s.card}`}>
+                  <div className="mb-2 flex items-center justify-between"><NoelListeChip liste={l} /><span className={`text-xs ${s.sub}`}>{st.reste} restantes sur {st.total}</span></div>
+                  <div className={`mb-3 h-1.5 overflow-hidden rounded-full ${dark ? "bg-zinc-800" : "bg-stone-100"}`}><div className={`h-full ${NOEL_CHIP[l].bar}`} style={{ width: `${(st.tires / st.total) * 100}%` }} /></div>
+                  <div className="space-y-1">
+                    {st.paliers.map((p) => (
+                      <div key={p.montant} className="flex items-center gap-2 text-sm">
+                        <span className={`w-14 font-semibold ${s.title}`}>{p.montant} €</span>
+                        <div className="flex flex-1 flex-wrap gap-0.5">{Array.from({ length: p.total }, (_, i) => <span key={i} className={`h-2 w-2 rounded-full ${i < p.tires ? (dark ? "bg-zinc-700" : "bg-stone-200") : NOEL_CHIP[l].bar}`} />)}</div>
+                        <span className={`w-12 text-right text-xs ${p.reste < 0 ? "font-bold text-red-600" : s.sub}`}>{p.reste}/{p.total}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className={`rounded-xl border ${s.card}`}>
+            <div className={`flex items-center gap-2 border-b px-3 py-2 text-sm font-bold ${dark ? "border-zinc-800" : "border-stone-100"} ${s.title}`}><Gift size={15} className="text-red-500" />Bonus secrétaires</div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead><tr className={`text-left text-[11px] uppercase tracking-wider ${s.sub}`}><th className="px-3 py-2">Site</th>{["A", "B", "C"].map((l) => <th key={l} className="px-3 py-2"><NoelListeChip liste={l} soft /></th>)}</tr></thead>
+                <tbody>
+                  {bonusSites.map((row) => (
+                    <tr key={row.site} className={`border-t ${dark ? "border-zinc-800" : "border-stone-100"}`}>
+                      <td className={`px-3 py-2 font-semibold ${s.title}`}>{row.site}</td>
+                      {row.listes.map((c) => (
+                        <td key={c.liste} className="px-3 py-2">
+                          <NoelBonusCell dark={dark} c={c} site={row.site} stock={stock} onRemettre={guard(d.remettreBonus, "Enregistrement impossible")} onAnnuler={guard(d.annulerBonus, "Annulation impossible")} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {view === "primes" && (
+        <div className="space-y-3">
+          {!primes.length ? <div className={`rounded-xl border border-dashed py-10 text-center text-sm ${dark ? "border-zinc-800" : "border-stone-300"} ${s.sub}`}>Les primes par vendeur apparaîtront avec les premières ventes.</div> : primes.map((p) => (
+            <div key={p.nom} className={`rounded-xl border p-3 ${s.card}`}>
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                <div className={`text-sm font-bold ${s.title}`}>{p.nom} <span className={`font-normal ${s.sub}`}>· {p.n} vente{p.n > 1 ? "s" : ""}{p.incomplets ? ` · ${p.incomplets} dossier${p.incomplets > 1 ? "s" : ""} à compléter` : ""}</span></div>
+                <div className={`text-sm ${s.sub}`}>brut {noelEuro(p.brut)} → <b className={`text-base ${s.title}`}>{noelEuro(p.net)}</b> net estimé</div>
+              </div>
+              <div className="grid gap-2 md:grid-cols-2">
+                {["VN", "VO"].filter((g) => p.groupes[g].n).map((g) => {
+                  const x = p.groupes[g];
+                  return (
+                    <div key={g} className={`rounded-lg border p-2 ${dark ? "border-zinc-800" : "border-stone-100"}`}>
+                      <div className={`mb-1 flex justify-between text-xs ${s.sub}`}><span className="font-bold">{g === "VN" ? "VN + VD" : "VO"} · {x.n} vente{x.n > 1 ? "s" : ""}</span><span>{noelEuro(x.brut)}{x.abattement ? ` −${x.abattement} % = ${noelEuro(x.net)}` : ""}</span></div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {NOEL_CRITERES.map(([k, lab]) => {
+                          const ok = !x.manque.includes(k);
+                          return <span key={k} className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${ok ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/15 text-red-600"}`}>{ok ? "✓" : "✗"} {lab} {x.taux[k]} % / {NOEL_OBJECTIFS[g][k]} %</span>;
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <div className={`text-xs ${s.sub}`}>Estimation : les abattements s'additionnent (à confirmer) et les primes ne tiennent pas compte des dossiers incomplets à la livraison.</div>
+        </div>
+      )}
+
+      {view === "vehicules" && <NoelVehicules dark={dark} d={d} showToast={showToast} />}
+
+      {form && <NoelVenteForm dark={dark} initial={form.id ? form : null} stock={stock} vehicules={d.vehicules} vendeurNames={vendeurNames} onSave={save} onDelete={del} onClose={() => setForm(null)} />}
+    </div>
+  );
+}
+
+function NoelBonusCell({ dark, c, site, stock, onRemettre, onAnnuler }) {
+  const s = marketingStyles(dark);
+  const [open, setOpen] = useState(false);
+  const [m, setM] = useState("");
+  const dispo = noelMontantsDispo(stock, c.liste, null);
+  if (c.remis) {
+    return <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600"><Check size={13} />{c.remis.montant} € remis <button className={`font-normal underline ${s.sub}`} onClick={() => { if (window.confirm("Annuler la remise de cette boule bonus ?")) onAnnuler(site, c.liste).catch(() => {}); }}>annuler</button></span>;
+  }
+  if (!c.atteint) return <span className={`text-xs ${s.sub}`}>{c.count} / {c.seuil}</span>;
+  if (!open) return <button className="rounded-lg bg-red-600 px-2 py-1 text-xs font-bold text-white" onClick={() => setOpen(true)}>Bonus à remettre</button>;
+  return (
+    <span className="inline-flex items-center gap-1">
+      <select className={`${s.input} !w-auto !py-1`} value={m} onChange={(e) => setM(e.target.value)}><option value="">Boule…</option>{dispo.map((x) => <option key={x} value={x}>{x} €</option>)}</select>
+      <button disabled={!m} className="rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white disabled:opacity-50" onClick={() => onRemettre(site, c.liste, Number(m)).then(() => setOpen(false)).catch(() => {})}>OK</button>
+    </span>
+  );
+}
+
+function NoelVehicules({ dark, d, showToast }) {
+  const s = marketingStyles(dark);
+  const [preview, setPreview] = useState(null);
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const onFile = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const rows = await parseWorkbook(file);
+      const mapped = rows.map(noelMapVehicule).filter((r) => r.ref);
+      if (!mapped.length) { showToast("Aucune ligne exploitable : il faut une colonne de référence (n° de série, immat, stock…).", { type: "error" }); return; }
+      setPreview({ name: file.name, total: rows.length, rows: mapped });
+    } catch (err) { showToast(`Lecture impossible : ${err.message || err}`, { type: "error" }); }
+  };
+  const doImport = async (replace) => {
+    setBusy(true);
+    try {
+      if (replace) await d.clearVehicules();
+      await d.addVehicules(preview.rows);
+      showToast(`${preview.rows.length} véhicules importés`);
+      setPreview(null);
+    } catch (err) { showToast(`Import impossible : ${err.message || err}`, { type: "error" }); }
+    setBusy(false);
+  };
+  const list = d.vehicules.filter((v) => !q.trim() || [v.ref, v.designation, v.site].some((x) => (x || "").toLowerCase().includes(q.trim().toLowerCase())));
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <input className={`${s.input} !w-auto min-w-[180px] flex-1`} placeholder="Rechercher dans la liste…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className={`${s.primaryBtn} cursor-pointer`}><Upload size={14} className="mr-1 inline" />Importer la liste<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} /></label>
+        {d.vehicules.length > 0 && <button className="text-sm font-semibold text-red-600" onClick={() => { if (window.confirm(`Vider la liste (${d.vehicules.length} véhicules) ? Les ventes déjà saisies sont conservées.`)) d.clearVehicules().catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>Vider</button>}
+      </div>
+      {preview && (
+        <div className={`space-y-2 rounded-xl border p-3 text-sm ${s.card} ${s.title}`}>
+          <div><b>{preview.name}</b> : {preview.rows.length} véhicules reconnus sur {preview.total} lignes. Couleur trouvée pour {preview.rows.filter((r) => r.liste).length}, type pour {preview.rows.filter((r) => r.type).length}.</div>
+          <div className={`text-xs ${s.sub}`}>Exemple : {preview.rows.slice(0, 3).map((r) => `${r.ref}${r.designation ? ` — ${r.designation}` : ""}${r.liste ? ` (${r.liste})` : ""}`).join(" · ")}</div>
+          <div className="flex gap-2">
+            <button className={s.primaryBtn} disabled={busy} onClick={() => doImport(!!d.vehicules.length && window.confirm("Remplacer la liste existante ? (Annuler = ajouter à la suite)"))}>Importer</button>
+            <button className={s.ghostBtn} onClick={() => setPreview(null)}>Annuler</button>
+          </div>
+        </div>
+      )}
+      {!d.vehicules.length ? (
+        <div className={`rounded-xl border border-dashed py-10 text-center text-sm ${dark ? "border-zinc-800" : "border-stone-300"} ${s.sub}`}>La liste des véhicules n'est pas encore importée. Les ventes se saisissent quand même avec une référence libre.</div>
+      ) : (
+        <div className={`max-h-[60vh] divide-y overflow-y-auto rounded-xl border ${dark ? "divide-zinc-800 border-zinc-800" : "divide-stone-100 border-stone-200"}`}>
+          {list.slice(0, 400).map((v) => (
+            <div key={v.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+              {v.liste ? <NoelListeChip liste={v.liste} soft /> : <span className={`w-16 text-xs ${s.sub}`}>—</span>}
+              <div className="min-w-0 flex-1"><div className={`truncate font-semibold ${s.title}`}>{v.ref}</div><div className={`truncate text-xs ${s.sub}`}>{[v.designation, v.type, v.site].filter(Boolean).join(" · ")}</div></div>
+            </div>
+          ))}
+          {list.length > 400 && <div className={`px-3 py-2 text-center text-xs ${s.sub}`}>… {list.length - 400} autres (affinez la recherche)</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ───────────── En livraison (bêta, Ford St-Lô) — autonome : aucune liaison avec le stock ni les dossiers ─────────────
 const LIV_PAIEMENTS = ["Préfacturé", "Virement en cours", "Virement OK", "Chèque de banque", "BAF en cours", "BAF OK", "LLD Ford Lease"];
 const LIV_PREPA = [["a_faire", "À faire"], ["meca_ok", "Mécanique OK"], ["interieur_ok", "Intérieur OK"], ["pret", "Véhicule prêt"]];
@@ -15320,6 +15880,7 @@ export default function App() {
   const canMarketing = !!(marketingAccess.nom || marketingAccess.readOnly);
   const rdvMe = useRdvAccess(authUserId);
   const livraisonDroit = useLivraisonAccess(authUserId);
+  const noelMember = useNoelAccess(authUserId);
   const rdvData = useRdv(rdvMe);
   const rdvOverdueCount = useMemo(() => { const n = new Date(); return rdvData.rows.filter((r) => rdvIsOverdue(r, n)).length; }, [rdvData.rows]);
 
@@ -15364,9 +15925,10 @@ export default function App() {
     if (tab === "vendeurs" || tab === "permissions") { setTab("vehicules"); return; }
     if (tab === "rdv" && rdvMe === null) { setTab("vehicules"); return; }
     if (tab === "livraison" && livraisonDroit === "") { setTab("vehicules"); return; }
+    if (tab === "noel" && noelMember === false) { setTab("vehicules"); return; }
     const gated = { dossiers: permissions.dossiers, accidentes: permissions.accidentes, dashboard: permissions.dashboard };
     if (tab in gated && !gated[tab]) setTab("vehicules");
-  }, [tab, permissions, rdvMe, livraisonDroit]);
+  }, [tab, permissions, rdvMe, livraisonDroit, noelMember]);
 
   useEffect(() => {
     if (!unlocked || vehicles.length === 0) return;
@@ -15471,7 +16033,7 @@ export default function App() {
         legendOpen={legendOpen}
         setLegendOpen={setLegendOpen}
         canImport={permissions.import}
-        navAccess={{ prospect: canProspect, marketing: canMarketing, livraison: !!livraisonDroit, rdv: rdvMe?.role || "" }}
+        navAccess={{ prospect: canProspect, marketing: canMarketing, livraison: !!livraisonDroit, noel: noelMember === true, rdv: rdvMe?.role || "" }}
       />
       {dbStatus === "error" && (
         <div className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold md:px-8 ${dark ? "bg-rose-500/15 text-rose-300" : "bg-rose-50 text-rose-700"}`}>
@@ -15500,7 +16062,7 @@ export default function App() {
       ) : (
         <div className="mx-auto w-full max-w-[1400px] px-4 pb-12 pt-6 md:px-8">
           <div className="mb-6 lg:hidden">
-            <Tabs dark={dark} tab={tab} setTab={setTab} accidentCount={accidents.length} dossierUnmatchedCount={dossiers.filter((d) => !d.vehicle).length} permissions={permissions} vendorName={vendorName} canProspect={canProspect} canMarketing={canMarketing} rdvMe={rdvMe} rdvOverdueCount={rdvOverdueCount} canLivraison={!!livraisonDroit} />
+            <Tabs dark={dark} tab={tab} setTab={setTab} accidentCount={accidents.length} dossierUnmatchedCount={dossiers.filter((d) => !d.vehicle).length} permissions={permissions} vendorName={vendorName} canProspect={canProspect} canMarketing={canMarketing} rdvMe={rdvMe} rdvOverdueCount={rdvOverdueCount} canLivraison={!!livraisonDroit} canNoel={noelMember === true} />
           </div>
           <div className="flex items-start gap-8">
             <div className="hidden lg:block">
@@ -15517,6 +16079,7 @@ export default function App() {
                 rdvMe={rdvMe}
                 rdvOverdueCount={rdvOverdueCount}
                 canLivraison={!!livraisonDroit}
+                canNoel={noelMember === true}
               />
             </div>
             <div key={tab} className="pl-fade-in min-w-0 flex-1 space-y-6">
@@ -15560,6 +16123,8 @@ export default function App() {
             livraisonDroit ? (
               <LivraisonTab dark={dark} droit={livraisonDroit} vehicles={vehicles} vendeursList={vendeursList} canUndoChampagne={isSuperAdmin(vendorName)} showToast={showToast} />
             ) : null
+          ) : tab === "noel" ? (
+            noelMember ? <NoelTab dark={dark} vendeursList={vendeursList} showToast={showToast} /> : null
           ) : tab === "marketing" ? (
             canMarketing ? (
               <MarketingTab dark={dark} me={marketingMe || vendorName} readOnly={marketingReadOnly_} sites={marketingAccess.sites} budgetSites={marketingAccess.budgetSites} extraPeople={marketingExtraPeople} showToast={showToast} />
