@@ -13878,6 +13878,26 @@ function noelMapVehicule(row) {
     infos,
   };
 }
+// Sapin des boules : 160 points (14 rangées) répartis en A/B/C au hasard mais toujours dans le même ordre ; un point s'éteint à chaque boule tirée.
+const NOEL_SAPIN = (() => {
+  let seed = 2026;
+  const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const counts = [4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+  const listes = shuffle([...Array(80).fill("A"), ...Array(50).fill("B"), ...Array(30).fill("C")]);
+  const ords = {};
+  for (const l of ["A", "B", "C"]) ords[l] = shuffle(Array.from({ length: listes.filter((x) => x === l).length }, (_, i) => i));
+  const seen = { A: 0, B: 0, C: 0 };
+  const dots = [];
+  let n = 0;
+  counts.forEach((c, r) => {
+    for (let i = 0; i < c; i++) {
+      const liste = listes[n++];
+      dots.push({ x: 120 + (i - (c - 1) / 2) * 11.5, y: 54 + r * 15, liste, ord: ords[liste][seen[liste]++] });
+    }
+  });
+  return dots;
+})();
 function noelEuro(n) { return `${Math.round(n || 0).toLocaleString("fr-FR")} €`; }
 // NOEL-HELPERS-END
 
@@ -14029,6 +14049,120 @@ function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, 
   );
 }
 
+// Décor de fête commun à l'onglet : fond de nuit, neige, guirlande, sapin des boules, pluie de confettis au tirage.
+const NOEL_NUIT = { background: "radial-gradient(ellipse at 50% 0%, #1d2f6b 0%, #0f1b43 50%, #070d24 100%)" };
+const NOEL_LUMIERES = ["#ff5d6c", "#ffd36b", "#6ee7b7", "#7cc4ff", "#f0abfc"];
+function NoelStyles() {
+  return (
+    <style>{`
+      @keyframes noelTw { 0%,100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.3); } }
+      @keyframes noelPop { 0% { transform: scale(.2) rotate(-20deg); opacity: 0; } 18% { transform: scale(1.15) rotate(6deg); opacity: 1; } 30% { transform: scale(1) rotate(0); } 85% { transform: scale(1) translateY(0); opacity: 1; } 100% { transform: scale(.9) translateY(-30px); opacity: 0; } }
+      @keyframes noelFall { to { transform: translateY(110vh) rotate(300deg); opacity: .9; } }
+      @keyframes noelGlow { 50% { filter: drop-shadow(0 0 7px #ffd36b); } }
+      .noel-tw { animation: noelTw 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .noel-gold { animation: noelGlow 2.4s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) { .noel-tw, .noel-gold { animation: none; } }
+    `}</style>
+  );
+}
+function NoelGarland() {
+  return (
+    <div className="pointer-events-none absolute left-0 right-0 top-0 flex justify-between px-2" aria-hidden="true">
+      {Array.from({ length: 26 }, (_, i) => (
+        <span key={i} className="noel-tw mt-1 block h-1.5 w-1.5 rounded-full" style={{ background: NOEL_LUMIERES[i % 5], boxShadow: `0 0 6px ${NOEL_LUMIERES[i % 5]}`, animationDelay: `${(i * 0.23) % 1.8}s`, marginTop: i % 2 ? 6 : 2 }} />
+      ))}
+    </div>
+  );
+}
+function NoelSnow({ count = 40 }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return undefined;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const ctx = cv.getContext("2d");
+    let w = 0, h = 0, raf = 0, alive = true;
+    const flakes = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2, ph: Math.random() * 6.28 }));
+    const size = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = cv.clientWidth; h = cv.clientHeight;
+      cv.width = Math.max(1, w * dpr); cv.height = Math.max(1, h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    size();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(size) : null;
+    if (ro) ro.observe(cv);
+    const tick = () => {
+      if (!alive) return;
+      if (!document.hidden && w && h) {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#fff";
+        for (const f of flakes) {
+          f.ph += 0.012;
+          f.x += Math.sin(f.ph) * 0.25 / w;
+          f.y += (0.25 + f.r * 0.22) / h;
+          if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+          ctx.globalAlpha = 0.35 + f.r * 0.18;
+          ctx.beginPath(); ctx.arc(f.x * w, f.y * h, f.r, 0, 6.283); ctx.fill();
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(raf); if (ro) ro.disconnect(); };
+  }, [count]);
+  return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />;
+}
+
+// Le sapin : chaque point est une boule de l'opération. Éteinte = déjà tirée.
+function NoelSapin({ stock }) {
+  const reste = stock.A.reste + stock.B.reste + stock.C.reste;
+  const COL = { A: "#e23b4b", B: "#d5dde9", C: "#ffc24d" };
+  return (
+    <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-indigo-900/60 p-3 text-white" style={NOEL_NUIT}>
+      <NoelSnow count={28} />
+      <svg viewBox="0 0 240 290" className="relative mx-auto block w-full max-w-[300px]" role="img" aria-label={`Sapin des boules : ${reste} boules restantes sur 160`}>
+        <path d="M120 44 L22 262 Q120 276 218 262 Z" fill="#0f5a3b" opacity=".9" />
+        <rect x="106" y="262" width="28" height="22" rx="3" fill="#6b4328" />
+        <path d="M120 6 l5.5 15 16 .7-12.6 10 4.4 15.5L120 38l-13.3 9.200 4.4-15.500-12.600-10 16-.7z" fill="#ffd36b" stroke="#fff3c4" strokeWidth="1.5" strokeLinejoin="round" />
+        {NOEL_SAPIN.map((p, i) => {
+          const tiree = p.ord < stock[p.liste].tires;
+          return <circle key={i} cx={p.x} cy={p.y} r={4.3} fill={tiree ? "#1e3a5f" : COL[p.liste]} opacity={tiree ? 0.45 : 1} className={!tiree && p.liste === "C" ? "noel-gold" : ""} />;
+        })}
+      </svg>
+      <div className="relative mt-1 flex items-center justify-center gap-4 text-xs">
+        {["A", "B", "C"].map((l) => (
+          <span key={l} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COL[l] }} />{stock[l].reste} {{ A: "rouges", B: "argent", C: "or" }[l]}</span>
+        ))}
+      </div>
+      <div className="relative mt-1 text-center text-[11px] text-white/60">{reste} boules encore cachées sur 160 · les points éteints sont déjà tirés</div>
+    </div>
+  );
+}
+
+// Pluie de confettis + grosse boule qui révèle le montant tiré.
+function NoelCelebration({ info, onDone }) {
+  useEffect(() => {
+    if (!info) return undefined;
+    const t = setTimeout(onDone, 3200);
+    return () => clearTimeout(t);
+  }, [info, onDone]);
+  if (!info) return null;
+  const col = { A: "#e23b4b", B: "#aab4c5", C: "#f5a623" }[info.liste] || "#e23b4b";
+  const items = ["🎁", "⭐", "🔔", "❄️", "🎄", "✨"];
+  return (
+    <div key={info.key} className="pointer-events-none fixed inset-0 z-[70] overflow-hidden" aria-live="polite">
+      {Array.from({ length: 26 }, (_, i) => (
+        <span key={i} className="absolute -top-8 text-2xl" style={{ left: `${(i * 37) % 100}%`, animation: `noelFall ${2.2 + (i % 5) * 0.35}s ease-in ${(i % 7) * 0.12}s forwards`, fontSize: 18 + (i % 4) * 6 }}>{items[i % items.length]}</span>
+      ))}
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center" style={{ animation: "noelPop 3s ease-out forwards" }}>
+        <div className="mx-auto flex h-40 w-40 items-center justify-center rounded-full text-4xl font-black text-white shadow-2xl" style={{ background: `radial-gradient(circle at 32% 28%, #fff9 0%, ${col} 45%, #000a 140%)`, boxShadow: `0 0 60px ${col}` }}>{info.montant} €</div>
+        <div className="mt-3 rounded-full bg-black/60 px-4 py-1 text-sm font-bold text-white">{info.bonus ? "Boule bonus remise !" : "Boule tirée !"}</div>
+      </div>
+    </div>
+  );
+}
+
 function NoelTab({ dark, vendeursList, showToast }) {
   const s = marketingStyles(dark);
   const d = useNoel();
@@ -14038,6 +14172,7 @@ function NoelTab({ dark, vendeursList, showToast }) {
   const [fSite, setFSite] = useState("");
   const [fListe, setFListe] = useState("");
   const [q, setQ] = useState("");
+  const [celebrate, setCelebrate] = useState(null);
   const stock = useMemo(() => noelStock(d.ventes, d.bonus), [d.ventes, d.bonus]);
   const bonusSites = useMemo(() => noelBonusSites(d.ventes, d.bonus), [d.ventes, d.bonus]);
   const primes = useMemo(() => noelPrimes(d.ventes), [d.ventes]);
@@ -14047,7 +14182,16 @@ function NoelTab({ dark, vendeursList, showToast }) {
     return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
   }, [vendeursList, d.ventes]);
   const guard = (fn, msg) => async (...a) => { try { return await fn(...a); } catch (e) { showToast(`${msg} : ${e.message || e}`, { type: "error" }); throw e; } };
-  const save = guard(d.saveVente, "Enregistrement impossible");
+  const saveBrut = guard(d.saveVente, "Enregistrement impossible");
+  const save = async (row, id) => {
+    const prev = id ? d.ventes.find((v) => v.id === id) : null;
+    await saveBrut(row, id);
+    if (row.montant != null && !row.annule && (!prev || prev.montant !== row.montant)) setCelebrate({ montant: row.montant, liste: row.liste, key: Date.now() });
+  };
+  const remettre = async (site, liste, montant) => {
+    await guard(d.remettreBonus, "Enregistrement impossible")(site, liste, montant);
+    setCelebrate({ montant, liste, bonus: true, key: Date.now() });
+  };
   const del = guard(d.deleteVente, "Suppression impossible");
 
   const actives = d.ventes.filter((v) => !v.annule);
@@ -14058,18 +14202,24 @@ function NoelTab({ dark, vendeursList, showToast }) {
 
   return (
     <div className="space-y-4">
-      <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${dark ? "border-zinc-800 bg-gradient-to-r from-red-950/40 to-emerald-950/30" : "border-stone-200 bg-gradient-to-r from-red-50 to-emerald-50"}`}>
-        <div className="flex items-center gap-3">
-          <TreePine size={30} className="text-emerald-600" />
-          <div>
-            <div className={`text-base font-bold ${s.title}`}>Opération Boules de Noël</div>
-            <div className={`text-xs ${s.sub}`}>1er au 31 décembre 2026 · VN, VD et VO · accès réservé</div>
+      <NoelStyles />
+      <NoelCelebration info={celebrate} onDone={() => setCelebrate(null)} />
+      <div className="relative overflow-hidden rounded-2xl border border-indigo-900/60 px-4 pb-4 pt-6 text-white" style={NOEL_NUIT}>
+        <NoelSnow count={36} />
+        <NoelGarland />
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <TreePine size={32} className="text-emerald-400" />
+            <div>
+              <div className="font-serif text-xl italic text-amber-100">Opération Boules de Noël</div>
+              <div className="text-xs text-white/60">1er au 31 décembre 2026 · VN, VD et VO · accès réservé · <a href="./noel.html" className="underline decoration-dotted hover:text-white">page de fête 🎄</a></div>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-4 text-center">
-          <div><div className={`text-lg font-bold ${s.title}`}>{actives.length}</div><div className={`text-[11px] ${s.sub}`}>ventes</div></div>
-          <div><div className={`text-lg font-bold ${s.title}`}>{tires}<span className={`text-xs font-normal ${s.sub}`}>/160</span></div><div className={`text-[11px] ${s.sub}`}>boules tirées</div></div>
-          <div><div className={`text-lg font-bold ${s.title}`}>{noelEuro(brut)}</div><div className={`text-[11px] ${s.sub}`}>primes brutes</div></div>
+          <div className="flex items-center gap-5 text-center">
+            <div><div className="text-lg font-bold">{actives.length}</div><div className="text-[11px] text-white/60">ventes</div></div>
+            <div><div className="text-lg font-bold">{tires}<span className="text-xs font-normal text-white/60">/160</span></div><div className="text-[11px] text-white/60">boules tirées</div></div>
+            <div><div className="text-lg font-bold">{noelEuro(brut)}</div><div className="text-[11px] text-white/60">primes brutes</div></div>
+          </div>
         </div>
       </div>
       {d.error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-600">Chargement impossible : {d.error}</div>}
@@ -14128,6 +14278,7 @@ function NoelTab({ dark, vendeursList, showToast }) {
 
       {view === "boules" && (
         <div className="space-y-4">
+          <NoelSapin stock={stock} />
           <div className="grid gap-3 md:grid-cols-3">
             {["A", "B", "C"].map((l) => {
               const st = stock[l];
@@ -14159,7 +14310,7 @@ function NoelTab({ dark, vendeursList, showToast }) {
                       <td className={`px-3 py-2 font-semibold ${s.title}`}>{row.site}</td>
                       {row.listes.map((c) => (
                         <td key={c.liste} className="px-3 py-2">
-                          <NoelBonusCell dark={dark} c={c} site={row.site} stock={stock} onRemettre={guard(d.remettreBonus, "Enregistrement impossible")} onAnnuler={guard(d.annulerBonus, "Annulation impossible")} />
+                          <NoelBonusCell dark={dark} c={c} site={row.site} stock={stock} onRemettre={remettre} onAnnuler={guard(d.annulerBonus, "Annulation impossible")} />
                         </td>
                       ))}
                     </tr>
