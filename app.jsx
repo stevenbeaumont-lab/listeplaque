@@ -926,6 +926,12 @@ function Tabs({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, permiss
   );
 }
 
+// Le petit sapin vers la page de fête apparaît du 25 novembre au 6 janvier.
+function isFetesSeason(now = new Date()) {
+  const m = now.getMonth();
+  const d = now.getDate();
+  return (m === 10 && d >= 25) || m === 11 || (m === 0 && d <= 6);
+}
 function TopBar({ dark, setDark, vendorName, onOpenPasswordModal, onLogout, onImport, onRefresh, lastSync, alertCount, onOpenAlerts, syncing, legendOpen, setLegendOpen, canImport, navAccess }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const btnCls = `flex h-9 items-center justify-center rounded-lg transition-colors ${dark ? "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100" : "text-stone-500 hover:bg-stone-100 hover:text-stone-900"}`;
@@ -946,6 +952,9 @@ function TopBar({ dark, setDark, vendorName, onOpenPasswordModal, onLogout, onIm
         {lastSync ? `Synchronisé à ${lastSync.toLocaleTimeString("fr-FR")}` : ""}
       </div>
       <div className="flex-1" />
+      {isFetesSeason() && (
+        <a href="./noel.html" title="Joyeuses fêtes" aria-label="Page de fête" className={`w-9 text-base ${btnCls}`}>🎄</a>
+      )}
       <button onClick={onOpenAlerts} className={`relative w-9 ${btnCls}`}>
         <Bell size={16} />
         {alertCount > 0 && (

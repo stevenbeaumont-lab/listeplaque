@@ -62,4 +62,5 @@ swap(/<!-- Tailwind[\s\S]*?-->\s*<script src="https:\/\/cdn\.tailwindcss\.com"><
 writeFileSync(`dist/${jsName}`, code);
 writeFileSync("dist/index.html", out);
 if (existsSync(".nojekyll")) copyFileSync(".nojekyll", "dist/.nojekyll");
+if (existsSync("noel.html")) copyFileSync("noel.html", "dist/noel.html"); // page festive autonome (voir noel.html)
 console.log(`build ok: dist/${jsName} (${(code.length / 1024).toFixed(0)} KB JS) + dist/${cssName} (${(css.length / 1024).toFixed(0)} KB CSS)`);
