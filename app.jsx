@@ -13985,6 +13985,8 @@ function useNoel() {
       await load();
     },
     deleteVehicule: (id) => run(supabase.from("noel_vehicules").delete().eq("id", id)),
+    // Marque un véhicule comme réservé avant l'opération (il sort alors du décompte et de la saisie des ventes) ou le remet dans la liste.
+    reserveVehicule: (v, reserve) => { const infos = { ...(v.infos || {}) }; if (reserve) infos.reserve_le = new Date().toISOString().slice(0, 10); else delete infos.reserve_le; return run(supabase.from("noel_vehicules").update({ infos }).eq("id", v.id)); },
     clearVehicules: () => run(supabase.from("noel_vehicules").delete().not("id", "is", null)),
   };
 }
@@ -14049,7 +14051,7 @@ function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, 
           <div><div className={s.label}>Vendeur</div><input className={s.input} list="noel-vendeurs" value={f.vendeur} onChange={(e) => set("vendeur", e.target.value)} placeholder="Nom" /><datalist id="noel-vendeurs">{vendeurNames.map((n) => <option key={n} value={n} />)}</datalist></div>
           <div><div className={s.label}>Type</div><select className={s.input} value={f.type} onChange={(e) => set("type", e.target.value)}>{NOEL_TYPES.map((x) => <option key={x}>{x}</option>)}</select></div>
           <div className="col-span-2"><div className={s.label}>Véhicule</div><input className={s.input} list="noel-vehicules" value={f.vehicule} onChange={(e) => onVehicule(e.target.value)} placeholder={vehicules.length ? "Choisir dans la liste ou saisir" : "Référence, modèle…"} />
-            <datalist id="noel-vehicules">{vehicules.slice(0, 1500).map((x) => <option key={x.id} value={label(x)} />)}</datalist></div>
+            <datalist id="noel-vehicules">{vehicules.filter((x) => !(x.infos && x.infos.reserve_le)).slice(0, 1500).map((x) => <option key={x.id} value={label(x)} />)}</datalist></div>
           <div className="col-span-2"><div className={s.label}>Couleur de la liste</div>
             <div className="flex gap-2">{["A", "B", "C"].map((l) => (
               <button key={l} type="button" onClick={() => setF((p) => ({ ...p, liste: l, montant: null }))} className={`flex-1 rounded-lg border px-2 py-2 text-sm font-bold ${f.liste === l ? NOEL_CHIP[l].cls + " border-transparent" : (dark ? "border-zinc-700 text-zinc-300" : "border-stone-300 text-stone-600")}`}>{l} · {NOEL_CHIP[l].label}</button>
@@ -14442,7 +14444,7 @@ function NoelTab({ vendeursList, showToast, onClose }) {
   const tires = stock.A.tires + stock.B.tires + stock.C.tires;
   const brut = actives.reduce((t, v) => t + (v.montant || 0), 0);
   const filtered = d.ventes.filter((v) => (!fSite || v.site === fSite) && (!fListe || v.liste === fListe) && (!q.trim() || [v.vendeur, v.vehicule, v.note, v.motif_annulation].some((x) => (x || "").toLowerCase().includes(q.trim().toLowerCase()))));
-  const views = [["ventes", "Ventes"], ["boules", "Boules"], ["primes", "Primes"], ["vehicules", `Véhicules${d.vehicules.length ? ` (${d.vehicules.length})` : ""}`]];
+  const views = [["ventes", "Ventes"], ["boules", "Boules"], ["primes", "Primes"], ["vehicules", `Véhicules${d.vehicules.length ? ` (${d.vehicules.filter((v) => !(v.infos && v.infos.reserve_le)).length})` : ""}`]];
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto text-[#f4ead8]" style={NOEL_FOND}>
@@ -14657,9 +14659,31 @@ function NoelVehicules({ dark, d, showToast }) {
     } catch (err) { showToast(`Import impossible : ${err.message || err}`, { type: "error" }); }
     setBusy(false);
   };
-  const list = d.vehicules.filter((v) => !q.trim() || [v.ref, v.designation, v.site].some((x) => (x || "").toLowerCase().includes(q.trim().toLowerCase())));
+  const [fType, setFType] = useState("");
+  const [fRes, setFRes] = useState("dispo");
+  const isRes = (v) => !!(v.infos && v.infos.reserve_le);
+  const base = d.vehicules.filter((v) => !fType || v.type === fType);
+  const list = base.filter((v) => (fRes === "all" || (fRes === "res") === isRes(v)) && (!q.trim() || [v.ref, v.designation, v.site].some((x) => (x || "").toLowerCase().includes(q.trim().toLowerCase()))));
+  const dispo = base.filter((v) => !isRes(v));
+  const nbRes = base.length - dispo.length;
+  const chip = (on) => `rounded-full border px-3 py-1 text-xs font-semibold ${on ? "border-[#c9a86a] bg-[#c9a86a]/25 text-[#f4ead8]" : "border-[#c9a86a]/30 text-[#d9c9a8]"}`;
+  const reserver = (v, on) => d.reserveVehicule(v, on).catch((e) => showToast(`Modification impossible : ${e.message || e}`, { type: "error" }));
   return (
     <div className="space-y-3">
+      {d.vehicules.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[["", `Tous (${d.vehicules.length})`], ...NOEL_TYPES.map((t) => [t, `${t} (${d.vehicules.filter((v) => v.type === t).length})`])].map(([k, l]) => <button key={k || "tous"} className={chip(fType === k)} onClick={() => setFType(k)}>{l}</button>)}
+            <span className="mx-1 h-4 w-px bg-[#c9a86a]/30" />
+            {[["dispo", `Disponibles (${dispo.length})`], ["res", `Réservés (${nbRes})`], ["all", "Tous"]].map(([k, l]) => <button key={k} className={chip(fRes === k)} onClick={() => setFRes(k)}>{l}</button>)}
+          </div>
+          <div className={`flex flex-wrap items-center gap-3 text-xs ${s.sub}`}>
+            <span>Disponibles par boule :</span>
+            {["A", "B", "C"].map((l) => <span key={l} className="inline-flex items-center gap-1"><NoelListeChip liste={l} soft /> {dispo.filter((v) => v.liste === l).length}</span>)}
+            {dispo.some((v) => !v.liste) && <span>sans couleur : {dispo.filter((v) => !v.liste).length}</span>}
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <input className={`${s.input} !w-auto min-w-[180px] flex-1`} placeholder="Rechercher dans la liste…" value={q} onChange={(e) => setQ(e.target.value)} />
         <label className={`${s.primaryBtn} cursor-pointer`}><Upload size={14} className="mr-1 inline" />Importer la liste<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} /></label>
@@ -14681,11 +14705,14 @@ function NoelVehicules({ dark, d, showToast }) {
       ) : (
         <div className={`max-h-[60vh] divide-y overflow-y-auto rounded-xl border divide-[#c9a86a]/15 border-[#c9a86a]/25 bg-[#17130f]/55`}>
           {list.slice(0, 400).map((v) => (
-            <div key={v.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+            <div key={v.id} className={`flex items-center gap-3 px-3 py-2 text-sm ${isRes(v) ? "opacity-60" : ""}`}>
               {v.liste ? <NoelListeChip liste={v.liste} soft /> : <span className={`w-16 text-xs ${s.sub}`}>—</span>}
-              <div className="min-w-0 flex-1"><div className={`truncate font-semibold ${s.title}`}>{v.ref}</div><div className={`truncate text-xs ${s.sub}`}>{[v.designation, v.type, v.site].filter(Boolean).join(" · ")}</div></div>
+              <div className="min-w-0 flex-1"><div className={`truncate font-semibold ${s.title} ${isRes(v) ? "line-through" : ""}`}>{v.ref}</div><div className={`truncate text-xs ${s.sub}`}>{[v.designation, v.type, v.site, v.infos && v.infos.jours_stock != null ? `${v.infos.jours_stock} j` : null, isRes(v) ? "réservé avant l'opération" : null].filter(Boolean).join(" · ")}</div></div>
+              <button className={`shrink-0 rounded-lg border px-2 py-1 text-xs font-semibold ${isRes(v) ? "border-[#5c7f66] text-[#a9c7ae]" : "border-[#c9a86a]/40 text-[#e6c277]"}`} onClick={() => reserver(v, !isRes(v))}>{isRes(v) ? "Remettre" : "Réservé"}</button>
+              <button className="shrink-0 text-xs text-[#f0a999]" title="Supprimer de la liste" onClick={() => { if (window.confirm(`Supprimer ${v.ref} de la liste ?`)) d.deleteVehicule(v.id).catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>✕</button>
             </div>
           ))}
+          {list.length === 0 && <div className={`px-3 py-6 text-center text-xs ${s.sub}`}>Aucun véhicule pour ce filtre.</div>}
           {list.length > 400 && <div className={`px-3 py-2 text-center text-xs ${s.sub}`}>… {list.length - 400} autres (affinez la recherche)</div>}
         </div>
       )}
