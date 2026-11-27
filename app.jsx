@@ -13741,14 +13741,6 @@ const NOEL_LISTES = {
   B: { nom: "Argent", plage: "30 à 50 €", dist: [[30, 20], [40, 15], [50, 15]] },
   C: { nom: "Or", plage: "60 à 180 €", dist: [[60, 6], [70, 6], [80, 2], [90, 2], [100, 2], [110, 2], [120, 2], [130, 2], [140, 2], [150, 2], [180, 2]] },
 };
-const NOEL_SEUILS = {
-  "Lisieux": { A: 10, B: 17, C: 25 },
-  "Cherbourg": { A: 10, B: 17, C: 25 },
-  "Saint-Lô": { A: 10, B: 17, C: 25 },
-  "Pont Audemer": { A: 7, B: 13, C: 20 },
-  "Caen VN": { A: 10, B: 20, C: 30 },
-  "Caen VO": { A: 7, B: 13, C: 20 },
-};
 const NOEL_OBJECTIFS = {
   VN: { financement: 45, onecare: 20, mise_route: 65 },
   VO: { financement: 25, onecare: 30, mise_route: 55 },
@@ -13759,15 +13751,14 @@ const NOEL_CRITERES = [["financement", "Financement"], ["onecare", "OneCare"], [
 // Les VD comptent avec les VN pour les objectifs ; seuls les VO ont leurs propres objectifs.
 function noelGroupe(type) { return type === "VO" ? "VO" : "VN"; }
 
-// Stock de boules : total prévu − boules tirées (ventes avec montant, annulées comprises : la boule a bien été tirée) − boules bonus remises.
-function noelStock(ventes, bonus) {
+// Stock de boules : total prévu − boules tirées (ventes avec montant, annulées comprises : la boule a bien été tirée) .
+function noelStock(ventes) {
   const drawn = { A: {}, B: {}, C: {} };
   const add = (liste, montant) => {
     if (!drawn[liste] || montant == null) return;
     drawn[liste][montant] = (drawn[liste][montant] || 0) + 1;
   };
   (ventes || []).forEach((v) => add(v.liste, v.montant));
-  (bonus || []).forEach((b) => add(b.liste, b.montant));
   const out = {};
   for (const liste of Object.keys(NOEL_LISTES)) {
     const paliers = NOEL_LISTES[liste].dist.map(([montant, total]) => {
@@ -13787,19 +13778,6 @@ function noelMontantsDispo(stock, liste, courant) {
   const s = stock[liste];
   if (!s) return [];
   return s.paliers.filter((p) => p.reste > 0 || p.montant === courant).map((p) => p.montant);
-}
-
-// Bonus secrétaires : la Nème boule d'une couleur sur un site donne droit à une boule bonus de cette couleur.
-function noelBonusSites(ventes, bonus) {
-  return NOEL_SITES.map((site) => ({
-    site,
-    listes: ["A", "B", "C"].map((liste) => {
-      const count = (ventes || []).filter((v) => v.site === site && v.liste === liste && !v.annule).length;
-      const seuil = NOEL_SEUILS[site][liste];
-      const remis = (bonus || []).find((b) => b.site === site && b.liste === liste) || null;
-      return { liste, count, seuil, atteint: count >= seuil, remis };
-    }),
-  }));
 }
 
 // Primes par vendeur : brut = somme des boules des ventes non annulées ; abattement cumulé si un objectif n'est pas atteint.
@@ -13947,21 +13925,18 @@ function useNoelAccess(userId) {
 
 function useNoel() {
   const [ventes, setVentes] = useState([]);
-  const [bonus, setBonus] = useState([]);
   const [vehicules, setVehicules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
     try {
-      const [a, b, c] = await Promise.all([
+      const [a, c] = await Promise.all([
         supabase.from("noel_ventes").select("*").order("date_vente", { ascending: false }).order("created_at", { ascending: false }).limit(2000),
-        supabase.from("noel_bonus").select("*"),
         supabase.from("noel_vehicules").select("*").order("ref").limit(5000),
       ]);
-      const err = a.error || b.error || c.error;
+      const err = a.error || c.error;
       if (err) throw err;
       setVentes(a.data || []);
-      setBonus(b.data || []);
       setVehicules(c.data || []);
       setError("");
     } catch (e) {
@@ -13972,11 +13947,9 @@ function useNoel() {
   useEffect(() => { load(); }, [load]);
   const run = async (q) => { const r = await q; if (r.error) throw r.error; await load(); return r.data; };
   return {
-    ventes, bonus, vehicules, loading, error, reload: load,
+    ventes, vehicules, loading, error, reload: load,
     saveVente: (row, id) => run(id ? supabase.from("noel_ventes").update(row).eq("id", id) : supabase.from("noel_ventes").insert(row)),
     deleteVente: (id) => run(supabase.from("noel_ventes").delete().eq("id", id)),
-    remettreBonus: (site, liste, montant) => run(supabase.from("noel_bonus").upsert({ site, liste, montant, remis_le: new Date().toISOString() })),
-    annulerBonus: (site, liste) => run(supabase.from("noel_bonus").delete().eq("site", site).eq("liste", liste)),
     addVehicules: async (rows) => {
       for (let i = 0; i < rows.length; i += 200) {
         const r = await supabase.from("noel_vehicules").insert(rows.slice(i, i + 200));
@@ -14397,7 +14370,7 @@ function NoelCelebration({ info, onDone }) {
       ))}
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center" style={{ animation: "noelPop 3s ease-out forwards" }}>
         <div className="mx-auto flex h-40 w-40 items-center justify-center rounded-full text-4xl font-black text-white shadow-2xl" style={{ background: `radial-gradient(circle at 32% 28%, #fff9 0%, ${col} 45%, #000a 140%)`, boxShadow: `0 0 60px ${col}` }}>{info.montant} €</div>
-        <div className="mt-3 rounded-full border border-[#c9a86a]/50 bg-[#17130f]/85 px-4 py-1 font-serif text-sm italic text-[#f4ead8]">{info.bonus ? "Boule bonus remise !" : "Boule tirée !"}</div>
+        <div className="mt-3 rounded-full border border-[#c9a86a]/50 bg-[#17130f]/85 px-4 py-1 font-serif text-sm italic text-[#f4ead8]">Boule tirée !</div>
       </div>
     </div>
   );
@@ -14419,8 +14392,7 @@ function NoelTab({ vendeursList, showToast, onClose }) {
   const [fListe, setFListe] = useState("");
   const [q, setQ] = useState("");
   const [celebrate, setCelebrate] = useState(null);
-  const stock = useMemo(() => noelStock(d.ventes, d.bonus), [d.ventes, d.bonus]);
-  const bonusSites = useMemo(() => noelBonusSites(d.ventes, d.bonus), [d.ventes, d.bonus]);
+  const stock = useMemo(() => noelStock(d.ventes), [d.ventes]);
   const primes = useMemo(() => noelPrimes(d.ventes), [d.ventes]);
   const vendeurNames = useMemo(() => {
     const set = new Set((vendeursList || []).filter((v) => !["Secrétariat", "Préparateur", "Marketing"].includes(v.role)).map((v) => v.nom));
@@ -14433,10 +14405,6 @@ function NoelTab({ vendeursList, showToast, onClose }) {
     const prev = id ? d.ventes.find((v) => v.id === id) : null;
     await saveBrut(row, id);
     if (row.montant != null && !row.annule && (!prev || prev.montant !== row.montant)) setCelebrate({ montant: row.montant, liste: row.liste, key: Date.now() });
-  };
-  const remettre = async (site, liste, montant) => {
-    await guard(d.remettreBonus, "Enregistrement impossible")(site, liste, montant);
-    setCelebrate({ montant, liste, bonus: true, key: Date.now() });
   };
   const del = guard(d.deleteVente, "Suppression impossible");
 
@@ -14488,10 +14456,9 @@ function NoelTab({ vendeursList, showToast, onClose }) {
       {rules && (
         <div className={`space-y-1.5 rounded-xl border p-4 text-sm ${s.card} ${s.muted}`}>
           <div><b className={s.title}>Principe :</b> chaque vente VN, VD ou VO du 1er au 31 décembre fait gagner une boule (5 à 180 €). 160 boules : 80 rouges (5-20 €), 50 argent (30-50 €), 30 or (60-180 €).</div>
-          <div><b className={s.title}>Bonus secrétaires :</b> dès que le site atteint la Nème boule d'une couleur (tableau dans « Boules »), une boule bonus de cette couleur est offerte.</div>
           <div><b className={s.title}>Objectifs :</b> VN financement 45 % · OneCare 20 % · mise à la route 65 %. VO financement 25 % · OneCare 30 % · mise à la route 55 %. Objectif manqué : −25 % (financement), −25 % (OneCare), −10 % (mise à la route).</div>
           <div><b className={s.title}>Dossier complet à la livraison</b> sinon la prime est annulée. <b className={s.title}>La boule s'autodétruit</b> en cas de dépassement d'opération (VN/VD) ou de remise supérieure à la mise à disposition complète (VO).</div>
-          <div className={`text-xs ${s.sub}`}>Hypothèses de l'outil : 1 vente = 1 boule ; les VD comptent avec les VN ; abattements additionnés ; une vente annulée garde sa boule tirée (stock) mais ne compte ni pour les bonus ni pour les primes.</div>
+          <div className={`text-xs ${s.sub}`}>Hypothèses de l'outil : 1 vente = 1 boule ; les VD comptent avec les VN ; abattements additionnés ; une vente annulée garde sa boule tirée (stock) mais ne compte pas pour les primes.</div>
         </div>
       )}
 
@@ -14550,26 +14517,6 @@ function NoelTab({ vendeursList, showToast, onClose }) {
               );
             })}
           </div>
-          <div className={`rounded-xl border ${s.card}`}>
-            <div className={`flex items-center gap-2 border-b px-3 py-2 text-sm font-bold border-[#c9a86a]/10 ${s.title}`}><Gift size={15} className="text-red-500" />Bonus secrétaires</div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead><tr className={`text-left text-[11px] uppercase tracking-wider ${s.sub}`}><th className="px-3 py-2">Site</th>{["A", "B", "C"].map((l) => <th key={l} className="px-3 py-2"><NoelListeChip liste={l} soft /></th>)}</tr></thead>
-                <tbody>
-                  {bonusSites.map((row) => (
-                    <tr key={row.site} className={`border-t border-[#c9a86a]/10`}>
-                      <td className={`px-3 py-2 font-semibold ${s.title}`}>{row.site}</td>
-                      {row.listes.map((c) => (
-                        <td key={c.liste} className="px-3 py-2">
-                          <NoelBonusCell dark={dark} c={c} site={row.site} stock={stock} onRemettre={remettre} onAnnuler={guard(d.annulerBonus, "Annulation impossible")} />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       )}
 
@@ -14608,24 +14555,6 @@ function NoelTab({ vendeursList, showToast, onClose }) {
       {form && <NoelVenteForm dark={dark} initial={form.id ? form : null} stock={stock} vehicules={d.vehicules} vendeurNames={vendeurNames} onSave={save} onDelete={del} onClose={() => setForm(null)} />}
       </div>
     </div>
-  );
-}
-
-function NoelBonusCell({ dark, c, site, stock, onRemettre, onAnnuler }) {
-  const s = noelStyles();
-  const [open, setOpen] = useState(false);
-  const [m, setM] = useState("");
-  const dispo = noelMontantsDispo(stock, c.liste, null);
-  if (c.remis) {
-    return <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#c4d6bf]"><Check size={13} />{c.remis.montant} € remis <button className={`font-normal underline ${s.sub}`} onClick={() => { if (window.confirm("Annuler la remise de cette boule bonus ?")) onAnnuler(site, c.liste).catch(() => {}); }}>annuler</button></span>;
-  }
-  if (!c.atteint) return <span className={`text-xs ${s.sub}`}>{c.count} / {c.seuil}</span>;
-  if (!open) return <button className="rounded-lg bg-[#b9573b] px-2 py-1 text-xs font-bold text-[#fbf3e4]" onClick={() => setOpen(true)}>Bonus à remettre</button>;
-  return (
-    <span className="inline-flex items-center gap-1">
-      <select className={`${s.input} !w-auto !py-1`} value={m} onChange={(e) => setM(e.target.value)}><option value="">Boule…</option>{dispo.map((x) => <option key={x} value={x}>{x} €</option>)}</select>
-      <button disabled={!m} className="rounded-lg bg-[#5c7f66] px-2 py-1 text-xs font-bold text-[#f4ead8] disabled:opacity-50" onClick={() => onRemettre(site, c.liste, Number(m)).then(() => setOpen(false)).catch(() => {})}>OK</button>
-    </span>
   );
 }
 
