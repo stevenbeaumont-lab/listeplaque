@@ -13961,9 +13961,9 @@ function useNoel() {
 }
 
 const NOEL_CHIP = {
-  A: { label: "Rouge", cls: "bg-red-600 text-white", soft: "bg-red-500/20 text-red-300", bar: "bg-red-500" },
-  B: { label: "Argent", cls: "bg-slate-400 text-white", soft: "bg-slate-300/20 text-slate-200", bar: "bg-slate-400" },
-  C: { label: "Or", cls: "bg-amber-500 text-white", soft: "bg-amber-400/20 text-amber-300", bar: "bg-amber-500" },
+  A: { label: "Rouge", cls: "bg-[#c4483a] text-[#fbf3e4]", soft: "bg-[#c4483a]/25 text-[#f0a999]", bar: "bg-[#c4483a]" },
+  B: { label: "Argent", cls: "bg-[#c5c9bf] text-[#1d2a22]", soft: "bg-[#d9d6cb]/20 text-[#d9d6cb]", bar: "bg-[#c5c9bf]" },
+  C: { label: "Or", cls: "bg-[#d4a64a] text-[#2a2113]", soft: "bg-[#d4a64a]/20 text-[#e6c277]", bar: "bg-[#d4a64a]" },
 };
 function NoelListeChip({ liste, soft }) {
   const c = NOEL_CHIP[liste];
@@ -13972,7 +13972,7 @@ function NoelListeChip({ liste, soft }) {
 }
 
 function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, onDelete, onClose }) {
-  const s = marketingStyles(dark);
+  const s = noelStyles();
   const today = prospectionTodayISO();
   const [f, setF] = useState(() => ({
     date_vente: today < NOEL_DEBUT ? NOEL_DEBUT : today > NOEL_FIN ? NOEL_FIN : today,
@@ -14003,13 +14003,13 @@ function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, 
     try { await onSave(row, initial && initial.id); onClose(); } catch (e) { setSaving(false); }
   };
   const Check = ({ k, children }) => (
-    <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${f[k] ? (dark ? "border-blue-700/60 bg-blue-950/30" : "border-blue-300 bg-blue-50") : (dark ? "border-zinc-800" : "border-stone-200")} ${s.title}`}>
+    <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${f[k] ? (dark ? "border-[#c9a86a]/70 bg-[#c9a86a]/10" : "border-[#c9a86a]/70 bg-[#c9a86a]/10") : (dark ? "border-zinc-800" : "border-stone-200")} ${s.title}`}>
       <input type="checkbox" checked={!!f[k]} onChange={(e) => set(k, e.target.checked)} />{children}
     </label>
   );
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border p-4 sm:max-w-lg sm:rounded-2xl ${dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white"}`} onClick={(e) => e.stopPropagation()}>
+      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border p-4 sm:max-w-lg sm:rounded-2xl border-[#c9a86a]/30 bg-[#17130f]`} onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h3 className={`text-base font-bold ${s.title}`}>{initial && initial.id ? "Modifier la vente" : "Nouvelle vente"}</h3>
           <button onClick={onClose} className={s.muted}><X size={18} /></button>
@@ -14034,14 +14034,14 @@ function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, 
               <option value="">Pas encore tirée</option>
               {dispo.map((m) => <option key={m} value={m}>{m} €</option>)}
             </select>
-            {!dispo.length && <div className="mt-1 text-xs text-amber-600">Plus aucune boule disponible dans cette couleur.</div>}
+            {!dispo.length && <div className="mt-1 text-xs text-[#e6c277]">Plus aucune boule disponible dans cette couleur.</div>}
           </div>
           <label className={`col-span-2 flex cursor-pointer items-center gap-2 text-sm ${s.title}`}><input type="checkbox" checked={f.annule} onChange={(e) => set("annule", e.target.checked)} />Prime annulée (dossier incomplet, boule autodétruite…)</label>
           {f.annule && <div className="col-span-2"><input className={s.input} list="noel-motifs" value={f.motif_annulation || ""} onChange={(e) => set("motif_annulation", e.target.value)} placeholder="Motif" /><datalist id="noel-motifs"><option value="Dossier incomplet à la livraison" /><option value="Dépassement d'opération (VN/VD)" /><option value="Remise supérieure à la mise à disposition (VO)" /></datalist></div>}
           <div className="col-span-2"><input className={s.input} value={f.note || ""} onChange={(e) => set("note", e.target.value)} placeholder="Note (facultatif)" /></div>
         </div>
         <div className="mt-4 flex items-center justify-between gap-2">
-          {initial && initial.id ? <button className="text-sm font-semibold text-red-600" onClick={async () => { if (window.confirm("Supprimer cette vente ?")) { try { await onDelete(initial.id); onClose(); } catch (e) { /* toast déjà affiché */ } } }}>Supprimer</button> : <span />}
+          {initial && initial.id ? <button className="text-sm font-semibold text-[#f0a999]" onClick={async () => { if (window.confirm("Supprimer cette vente ?")) { try { await onDelete(initial.id); onClose(); } catch (e) { /* toast déjà affiché */ } } }}>Supprimer</button> : <span />}
           <div className="flex gap-2"><button className={s.ghostBtn} onClick={onClose}>Annuler</button><button className={s.primaryBtn} disabled={saving || !f.vendeur.trim()} onClick={submit}>Enregistrer</button></div>
         </div>
       </div>
@@ -14050,9 +14050,9 @@ function NoelVenteForm({ dark, initial, stock, vehicules, vendeurNames, onSave, 
 }
 
 // Décor de fête commun à l'onglet : fond de nuit, neige, guirlande, sapin des boules, pluie de confettis au tirage.
-const NOEL_FOND = { background: "radial-gradient(ellipse at 50% -10%, #5c1428 0%, #34101f 32%, #0d2a22 72%, #07150f 100%)" };
+const NOEL_FOND = { background: "radial-gradient(ellipse at 50% -12%, #6b3a27 0%, #3a281c 28%, #1d2a22 62%, #0f1a15 100%)" };
 const NOEL_NUIT = { background: "radial-gradient(ellipse at 50% 0%, #1d2f6b 0%, #0f1b43 50%, #070d24 100%)" };
-const NOEL_LUMIERES = ["#ff5d6c", "#ffd36b", "#6ee7b7", "#7cc4ff", "#f0abfc"];
+const NOEL_LUMIERES = ["#ffd9a0", "#f6c177", "#ffe8c2", "#f0b08a", "#ffe0b0"];
 function NoelStyles() {
   return (
     <style>{`
@@ -14070,20 +14070,58 @@ function NoelStyles() {
     `}</style>
   );
 }
-// Fond de la fenêtre Noël : nuit rouge et verte, étoiles, aurore, neige plein écran et congères.
+// Fond de la fenêtre Noël (bohème chic) : nuit chaude, lueurs terracotta et sauge, étincelles dorées, eucalyptus et pampa, neige crème.
+function NoelBranche({ flip, className }) {
+  const feuilles = [[78, 40, -28, 1], [84, 62, 30, 1], [76, 86, -32, 1.1], [86, 108, 34, 1.1], [75, 132, -34, 1.15], [87, 154, 34, 1.15], [76, 178, -30, 1.1], [84, 200, 30, 1]];
+  return (
+    <svg viewBox="0 0 160 260" className={className} style={flip ? { transform: "scaleX(-1)" } : undefined} aria-hidden="true">
+      <path d="M80 258 C 78 200 84 120 80 14" fill="none" stroke="#8a9a80" strokeWidth="2" strokeLinecap="round" />
+      {feuilles.map((f, i) => (
+        <ellipse key={i} cx={f[0] + (f[2] > 0 ? 12 : -12) * f[3]} cy={f[1]} rx={13 * f[3]} ry={6.5 * f[3]} transform={`rotate(${f[2] > 0 ? -f[2] : -f[2]} ${f[0]} ${f[1]})`} fill={i % 2 ? "#9fb39a" : "#7f9a86"} opacity=".85" />
+      ))}
+      <ellipse cx="80" cy="14" rx="5" ry="10" fill="#9fb39a" opacity=".85" />
+    </svg>
+  );
+}
+function NoelPampa({ className }) {
+  return (
+    <svg viewBox="0 0 120 220" className={className} aria-hidden="true">
+      {[-26, -13, 0, 13, 26, -36, 36].map((rot, i) => (
+        <g key={i} transform={`rotate(${rot} 60 218)`}>
+          <path d="M60 218 C 58 160 62 100 60 40" fill="none" stroke="#c9b48c" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M60 40 C 48 56 46 86 54 118 C 60 96 66 96 66 118 C 74 86 72 56 60 40 Z" fill="#eadcc0" opacity=".75" />
+          <path d="M60 52 C 54 70 54 92 58 112" fill="none" stroke="#fff6e4" strokeWidth="1" opacity=".7" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+function NoelOrange({ size = 30 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="#cf7a2e" /><circle cx="20" cy="20" r="15" fill="#f0b45e" />
+      {Array.from({ length: 8 }, (_, i) => <path key={i} d="M20 20 L20 7" stroke="#fbe3b3" strokeWidth="1.4" transform={`rotate(${i * 45} 20 20)`} />)}
+      <circle cx="20" cy="20" r="3" fill="#fbe3b3" />
+    </svg>
+  );
+}
 function NoelFond() {
-  const stars = useMemo(() => Array.from({ length: 70 }, (_, i) => ({ l: Math.random() * 100, t: Math.random() * 75, d: Math.random() * 3, s: i % 4 === 0 ? 3 : 2 })), []);
+  const stars = useMemo(() => Array.from({ length: 46 }, (_, i) => ({ l: Math.random() * 100, t: Math.random() * 78, d: Math.random() * 3, s: i % 5 === 0 ? 3 : 2 })), []);
   return (
     <>
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        {stars.map((st, i) => <i key={i} className="noel-star absolute rounded-full bg-white" style={{ left: `${st.l}%`, top: `${st.t}%`, width: st.s, height: st.s, animationDelay: `${st.d}s` }} />)}
-        <div className="noel-aurora absolute -left-1/4 -right-1/4 -top-[10%] h-1/2 blur-3xl" style={{ background: "linear-gradient(100deg, transparent 8%, rgba(255,90,110,.55) 32%, rgba(255,200,110,.4) 52%, rgba(60,210,150,.55) 74%, transparent 94%)" }} />
+        {stars.map((st, i) => <i key={i} className="noel-star absolute rounded-full" style={{ background: "#f3d9a0", left: `${st.l}%`, top: `${st.t}%`, width: st.s, height: st.s, animationDelay: `${st.d}s` }} />)}
+        <div className="noel-aurora absolute -left-1/4 -right-1/4 -top-[12%] h-1/2 blur-3xl" style={{ background: "linear-gradient(100deg, transparent 6%, rgba(196,103,74,.5) 30%, rgba(214,170,98,.38) 52%, rgba(120,150,120,.5) 76%, transparent 94%)" }} />
+        <NoelBranche className="absolute -left-6 -top-4 w-36 rotate-[28deg] opacity-40 sm:w-48" />
+        <NoelBranche flip className="absolute -right-6 -top-4 w-36 -rotate-[28deg] opacity-40 sm:w-48" />
+        <NoelPampa className="absolute -bottom-3 left-2 w-24 opacity-50 sm:w-32" />
+        <NoelPampa className="absolute -bottom-3 right-2 w-24 -scale-x-100 opacity-50 sm:w-32" />
       </div>
-      <div className="pointer-events-none fixed inset-0" aria-hidden="true"><NoelSnow count={80} /></div>
-      <svg className="pointer-events-none fixed bottom-0 left-0 right-0 h-24 w-full" viewBox="0 0 800 130" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 70 Q120 30 260 62 T520 54 T800 60 L800 130 L0 130 Z" fill="#fbe9ee" opacity=".22" />
-        <path d="M0 92 Q160 56 320 86 T640 80 T800 84 L800 130 L0 130 Z" fill="#fbe9ee" opacity=".5" />
-        <path d="M0 112 Q200 90 400 108 T800 104 L800 130 L0 130 Z" fill="#fff" opacity=".85" />
+      <div className="pointer-events-none fixed inset-0" aria-hidden="true"><NoelSnow count={60} color="#f6ecd9" /></div>
+      <svg className="pointer-events-none fixed bottom-0 left-0 right-0 h-20 w-full" viewBox="0 0 800 130" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 70 Q120 30 260 62 T520 54 T800 60 L800 130 L0 130 Z" fill="#f6ecd9" opacity=".12" />
+        <path d="M0 92 Q160 56 320 86 T640 80 T800 84 L800 130 L0 130 Z" fill="#f6ecd9" opacity=".3" />
+        <path d="M0 112 Q200 90 400 108 T800 104 L800 130 L0 130 Z" fill="#f6ecd9" opacity=".55" />
       </svg>
     </>
   );
@@ -14091,23 +14129,24 @@ function NoelFond() {
 function noelStyles() {
   return {
     ...marketingStyles(true),
-    input: "w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white outline-none placeholder:text-white/40 focus:ring-2 focus:ring-amber-400/30 [&>option]:text-zinc-900",
-    card: "border-white/10 bg-black/25 backdrop-blur-sm",
-    title: "text-white", sub: "text-white/55", muted: "text-white/70",
-    ghostBtn: "pl-interactive rounded-lg border border-white/25 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/10",
-    primaryBtn: "pl-interactive rounded-lg bg-red-600 px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-red-500 disabled:opacity-50",
+    input: "w-full rounded-lg border border-[#c9a86a]/25 bg-black/25 px-3 py-2 text-sm text-[#f4ead8] outline-none placeholder:text-[#f4ead8]/40 focus:border-[#c9a86a]/60 focus:ring-2 focus:ring-[#c9a86a]/20 [&>option]:text-zinc-900",
+    label: "mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#f4ead8]/50",
+    card: "border-[#c9a86a]/20 bg-[#1b1712]/60 backdrop-blur-sm",
+    title: "text-[#f4ead8]", sub: "text-[#f4ead8]/50", muted: "text-[#f4ead8]/70",
+    ghostBtn: "pl-interactive rounded-lg border border-[#c9a86a]/40 px-3 py-1.5 text-sm font-semibold text-[#f4ead8] transition-colors hover:bg-[#c9a86a]/10",
+    primaryBtn: "pl-interactive rounded-lg bg-[#b9573b] px-3.5 py-2 text-sm font-bold text-[#fbf3e4] transition-colors hover:bg-[#cb6a4c] disabled:opacity-50",
   };
 }
 function NoelGarland() {
   return (
     <div className="pointer-events-none absolute left-0 right-0 top-0 flex justify-between px-2" aria-hidden="true">
       {Array.from({ length: 26 }, (_, i) => (
-        <span key={i} className="noel-tw mt-1 block h-1.5 w-1.5 rounded-full" style={{ background: NOEL_LUMIERES[i % 5], boxShadow: `0 0 6px ${NOEL_LUMIERES[i % 5]}`, animationDelay: `${(i * 0.23) % 1.8}s`, marginTop: i % 2 ? 6 : 2 }} />
+        <span key={i} className="noel-tw mt-1 block h-1.5 w-1.5 rounded-full" style={{ background: NOEL_LUMIERES[i % 5], boxShadow: `0 0 7px ${NOEL_LUMIERES[i % 5]}`, animationDelay: `${(i * 0.23) % 1.8}s`, marginTop: i % 2 ? 6 : 2 }} />
       ))}
     </div>
   );
 }
-function NoelSnow({ count = 40 }) {
+function NoelSnow({ count = 40, color = "#fff" }) {
   const ref = useRef(null);
   useEffect(() => {
     const cv = ref.current;
@@ -14129,7 +14168,7 @@ function NoelSnow({ count = 40 }) {
       if (!alive) return;
       if (!document.hidden && w && h) {
         ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = color;
         for (const f of flakes) {
           f.ph += 0.012;
           f.x += Math.sin(f.ph) * 0.25 / w;
@@ -14143,7 +14182,7 @@ function NoelSnow({ count = 40 }) {
     };
     raf = requestAnimationFrame(tick);
     return () => { alive = false; cancelAnimationFrame(raf); if (ro) ro.disconnect(); };
-  }, [count]);
+  }, [count, color]);
   return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />;
 }
 
@@ -14165,16 +14204,16 @@ function noelDrawTiers(ctx, mx, my, S, u, cosP, sinP, CAM) {
     var cyb = my - yb * cosP * fb * S, cyt = my - yt * cosP * ft * S;
     var Rx = R * fb * S, Ry = R * sinP * fb * S;
     if (k > 0) { // ombre portée de l'étage sur celui du dessous
-      ctx.save(); ctx.translate(0, 11 * u); ctx.beginPath(); trace(cyb, Rx, Ry, cyt, R, false); ctx.closePath(); ctx.fillStyle = "rgba(0,22,14,.5)"; ctx.fill(); ctx.restore();
+      ctx.save(); ctx.translate(0, 11 * u); ctx.beginPath(); trace(cyb, Rx, Ry, cyt, R, false); ctx.closePath(); ctx.fillStyle = "rgba(10,18,12,.55)"; ctx.fill(); ctx.restore();
     }
     var gr = ctx.createLinearGradient(mx - Rx, 0, mx + Rx, 0);
-    gr.addColorStop(0, "#053a29"); gr.addColorStop(0.28, "#12a468"); gr.addColorStop(0.46, "#32dba2"); gr.addColorStop(0.7, "#0e8a5b"); gr.addColorStop(1, "#032419");
+    gr.addColorStop(0, "#1a2e23"); gr.addColorStop(0.28, "#3b6a50"); gr.addColorStop(0.46, "#6a9a78"); gr.addColorStop(0.7, "#2f5a44"); gr.addColorStop(1, "#13231a");
     ctx.beginPath(); trace(cyb, Rx, Ry, cyt, R, false); ctx.closePath(); ctx.fillStyle = gr; ctx.fill();
     var vg = ctx.createLinearGradient(0, cyt, 0, cyb);
-    vg.addColorStop(0, "rgba(0,30,18,.45)"); vg.addColorStop(0.55, "rgba(0,30,18,0)"); vg.addColorStop(1, "rgba(180,255,220,.14)");
+    vg.addColorStop(0, "rgba(8,16,10,.45)"); vg.addColorStop(0.55, "rgba(8,16,10,0)"); vg.addColorStop(1, "rgba(240,225,190,.12)");
     ctx.beginPath(); trace(cyb, Rx, Ry, cyt, R, false); ctx.closePath(); ctx.fillStyle = vg; ctx.fill();
-    ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.lineWidth = 2.6 * u; ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.shadowColor = "rgba(255,255,255,.55)"; ctx.shadowBlur = 7 * u;
+    ctx.save(); ctx.strokeStyle = "rgba(246,236,217,.95)"; ctx.lineWidth = 2.6 * u; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(246,226,180,.45)"; ctx.shadowBlur = 7 * u;
     ctx.beginPath(); trace(cyb, Rx, Ry, cyt, R, true); ctx.stroke(); ctx.restore();
   }
 }
@@ -14185,7 +14224,7 @@ function NoelSapin({ stock }) {
   const stockRef = useRef(stock);
   stockRef.current = stock;
   const reste = stock.A.reste + stock.B.reste + stock.C.reste;
-  const COL = { A: "#ff4d5e", B: "#dbe4f2", C: "#ffc24d" };
+  const COL = { A: "#d1553f", B: "#e6e1d6", C: "#e3b252" };
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return undefined;
@@ -14199,7 +14238,7 @@ function NoelSapin({ stock }) {
       return s;
     };
     const sprites = { A: mkSprite(COL.A, 48), B: mkSprite(COL.B, 48), C: mkSprite(COL.C, 64) };
-    const gold = mkSprite("#ffd36b", 96);
+    const gold = mkSprite("#f0d79a", 96);
     const TI = [[0, 0.36, 0.74], [0.2, 0.58, 0.62], [0.4, 0.76, 0.5], [0.58, 0.9, 0.4], [0.74, 1.02, 0.3]];
     const rad = (t) => { let r = 0.015; for (const q of TI) if (t >= q[0] && t <= q[1]) r = Math.max(r, q[2] * (q[1] - t) / (q[1] - q[0])); return r; };
     const items = [];
@@ -14213,7 +14252,7 @@ function NoelSapin({ stock }) {
       const t = 1 - Math.sqrt((i + 0.5) / 160), a = i * 2.39996, r = rad(t) * 1.0 + 0.012;
       push({ k: 1, x: Math.cos(a) * r, y: -0.75 + t * 1.5, z: Math.sin(a) * r, liste: p.liste, ord: p.ord, ph: Math.random() * 6.28 });
     });
-    const GREENS = [[70, 240, 170], [40, 205, 140], [150, 255, 205]];
+    const GREENS = [[170, 205, 175], [120, 165, 135], [215, 235, 210]];
     const shades = GREENS.map((c) => Array.from({ length: 6 }, (_, b) => { const m = 0.4 + 0.6 * b / 5; return `rgb(${Math.round(c[0] * m)},${Math.round(c[1] * m)},${Math.round(c[2] * m)})`; }));
     let w = 0, h = 0, u = 1, dpr = 1, theta = 0.4, tNow = 0, last = 0, raf = 0, alive = true;
     const PITCH = 0.2, cosP = Math.cos(PITCH), sinP = Math.sin(PITCH), CAM = 3.4;
@@ -14240,9 +14279,9 @@ function NoelSapin({ stock }) {
       const base = my + 0.75 * S * 0.98;
       ctx.save(); ctx.translate(mx, base + 14 * u); ctx.scale(1, 0.16);
       const fl = ctx.createRadialGradient(0, 0, 0, 0, 0, 140 * u);
-      fl.addColorStop(0, "rgba(159,208,255,.4)"); fl.addColorStop(1, "rgba(159,208,255,0)");
+      fl.addColorStop(0, "rgba(240,205,150,.34)"); fl.addColorStop(1, "rgba(240,205,150,0)");
       ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(0, 0, 140 * u, 0, 6.2832); ctx.fill(); ctx.restore();
-      ctx.fillStyle = "#8a5a35"; ctx.fillRect(mx - 9 * u, base - 8 * u, 18 * u, 24 * u);
+      ctx.fillStyle = "#7a5336"; ctx.fillRect(mx - 9 * u, base - 8 * u, 18 * u, 24 * u);
       noelDrawTiers(ctx, mx, my, S, u, cosP, sinP, CAM);
       for (const it of items) {
         let depth = (it.sz + 0.9) / 1.8; depth = depth < 0 ? 0 : depth > 1 ? 1 : depth;
@@ -14252,7 +14291,7 @@ function NoelSapin({ stock }) {
           ctx.fillRect(it.sx - px / 2, it.sy - px / 2, px, px);
         } else if (it.ord < st[it.liste].tires) {
           ctx.globalAlpha = 0.25 + 0.25 * depth;
-          ctx.fillStyle = "#35527f";
+          ctx.fillStyle = "#4a5a48";
           ctx.beginPath(); ctx.arc(it.sx, it.sy, 2 * it.sf * u, 0, 6.2832); ctx.fill();
           ctx.globalAlpha = 1;
         } else {
@@ -14270,14 +14309,14 @@ function NoelSapin({ stock }) {
       const hs = 90 * u * (1 + 0.08 * Math.sin(tNow * 3));
       ctx.drawImage(gold, mx - hs / 2, ty - hs / 2, hs, hs);
       ctx.save(); ctx.translate(mx, ty); ctx.rotate(tNow * 0.4);
-      ctx.strokeStyle = "rgba(255,228,154,.7)"; ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(240,215,154,.7)"; ctx.lineCap = "round";
       for (let q = 0; q < 12; q++) {
         const an = q * Math.PI / 6, r0 = 15 * u, r1 = (q % 2 ? 23 : 32) * u;
         ctx.lineWidth = (q % 2 ? 1 : 1.6) * u; ctx.beginPath();
         ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); ctx.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); ctx.stroke();
       }
       ctx.restore();
-      ctx.save(); ctx.translate(mx, ty); ctx.fillStyle = "#ffe9a0"; ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = 12 * u;
+      ctx.save(); ctx.translate(mx, ty); ctx.fillStyle = "#f3deaa"; ctx.shadowColor = "#e8c97a"; ctx.shadowBlur = 12 * u;
       const R = 16 * u, r2 = 3 * u;
       ctx.beginPath(); ctx.moveTo(0, -R); ctx.quadraticCurveTo(r2, -r2, R, 0); ctx.quadraticCurveTo(r2, r2, 0, R); ctx.quadraticCurveTo(-r2, r2, -R, 0); ctx.quadraticCurveTo(-r2, -r2, 0, -R); ctx.fill();
       ctx.restore();
@@ -14298,14 +14337,14 @@ function NoelSapin({ stock }) {
     return () => { alive = false; cancelAnimationFrame(raf); clearInterval(iv); if (ro) ro.disconnect(); };
   }, []);
   return (
-    <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-black/25 p-3 text-white backdrop-blur-sm">
+    <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-b-3xl rounded-t-[220px] border border-[#c9a86a]/35 bg-[#17130f]/55 p-3 pt-10 text-[#f4ead8] shadow-[0_0_0_6px_rgba(201,168,106,0.08)] backdrop-blur-sm">
       <canvas ref={ref} className="relative mx-auto block w-full max-w-[420px]" style={{ aspectRatio: "4 / 5" }} role="img" aria-label={`Sapin des boules : ${reste} boules restantes sur 160`} />
       <div className="relative mt-1 flex items-center justify-center gap-4 text-xs">
         {["A", "B", "C"].map((l) => (
           <span key={l} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COL[l] }} />{stock[l].reste} {{ A: "rouges", B: "argent", C: "or" }[l]}</span>
         ))}
       </div>
-      <div className="relative mt-1 text-center text-[11px] text-white/60">{reste} boules encore cachées sur 160 · chaque lumière éteinte est une boule déjà tirée</div>
+      <div className="relative mt-1 text-center font-serif text-[12px] italic text-[#f4ead8]/60">{reste} boules encore cachées sur 160 · chaque lumière éteinte est une boule déjà tirée</div>
     </div>
   );
 }
@@ -14318,8 +14357,8 @@ function NoelCelebration({ info, onDone }) {
     return () => clearTimeout(t);
   }, [info, onDone]);
   if (!info) return null;
-  const col = { A: "#e23b4b", B: "#aab4c5", C: "#f5a623" }[info.liste] || "#e23b4b";
-  const items = ["🎁", "⭐", "🔔", "❄️", "🎄", "✨"];
+  const col = { A: "#c4483a", B: "#c5c9bf", C: "#d4a64a" }[info.liste] || "#c4483a";
+  const items = ["✦", "✧", "🌿", "🍂", "🕯️", "✨"];
   return (
     <div key={info.key} className="pointer-events-none fixed inset-0 z-[70] overflow-hidden" aria-live="polite">
       {Array.from({ length: 26 }, (_, i) => (
@@ -14327,7 +14366,7 @@ function NoelCelebration({ info, onDone }) {
       ))}
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center" style={{ animation: "noelPop 3s ease-out forwards" }}>
         <div className="mx-auto flex h-40 w-40 items-center justify-center rounded-full text-4xl font-black text-white shadow-2xl" style={{ background: `radial-gradient(circle at 32% 28%, #fff9 0%, ${col} 45%, #000a 140%)`, boxShadow: `0 0 60px ${col}` }}>{info.montant} €</div>
-        <div className="mt-3 rounded-full bg-black/60 px-4 py-1 text-sm font-bold text-white">{info.bonus ? "Boule bonus remise !" : "Boule tirée !"}</div>
+        <div className="mt-3 rounded-full border border-[#c9a86a]/50 bg-[#17130f]/85 px-4 py-1 font-serif text-sm italic text-[#f4ead8]">{info.bonus ? "Boule bonus remise !" : "Boule tirée !"}</div>
       </div>
     </div>
   );
@@ -14377,37 +14416,37 @@ function NoelTab({ vendeursList, showToast, onClose }) {
   const views = [["ventes", "Ventes"], ["boules", "Boules"], ["primes", "Primes"], ["vehicules", `Véhicules${d.vehicules.length ? ` (${d.vehicules.length})` : ""}`]];
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto text-white" style={NOEL_FOND}>
+    <div className="fixed inset-0 z-40 overflow-y-auto text-[#f4ead8]" style={NOEL_FOND}>
       <NoelStyles />
       <NoelFond />
       <NoelCelebration info={celebrate} onDone={() => setCelebrate(null)} />
       <div className="relative z-10 mx-auto max-w-4xl space-y-4 px-4 pb-28 pt-4">
       <div className="flex items-center justify-between gap-3">
-        <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-br from-amber-200 to-amber-400 px-4 py-2 text-sm font-bold text-[#2a0f1f] shadow-lg transition-transform hover:-translate-y-0.5"><ChevronLeft size={16} />Retour à ParcLive</button>
-        <span className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60 sm:block">Ford Saint-Lô · Boules de Noël</span>
+        <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-full border border-[#c9a86a]/60 bg-[#17130f]/60 px-4 py-2 text-sm font-semibold text-[#f4ead8] backdrop-blur-sm transition-colors hover:bg-[#c9a86a]/15"><ChevronLeft size={16} />Retour à ParcLive</button>
+        <span className="hidden text-[11px] font-semibold uppercase tracking-[0.24em] text-[#f4ead8]/60 sm:block">Ford Saint-Lô · Boules de Noël</span>
       </div>
-      <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-black/25 px-4 pb-4 pt-6 text-white backdrop-blur-sm">
+      <div className="relative overflow-hidden rounded-2xl border border-[#c9a86a]/30 bg-[#17130f]/55 px-4 pb-4 pt-6 text-[#f4ead8] shadow-[0_0_0_5px_rgba(201,168,106,0.06)] backdrop-blur-sm">
         <NoelGarland />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <TreePine size={32} className="text-emerald-400" />
+            <NoelOrange size={34} />
             <div>
-              <div className="font-serif text-xl italic text-amber-100">Opération Boules de Noël</div>
-              <div className="text-xs text-white/60">1er au 31 décembre 2026 · VN, VD et VO · accès réservé · <a href="./noel.html" className="underline decoration-dotted hover:text-white">page de fête 🎄</a></div>
+              <div className="font-serif text-2xl italic tracking-wide text-[#f4ead8]">Opération Boules de Noël</div>
+              <div className="text-xs text-[#f4ead8]/60">1er au 31 décembre 2026 · VN, VD et VO · accès réservé · <a href="./noel.html" className="underline decoration-dotted hover:text-[#f4ead8]">page de fête 🎄</a></div>
             </div>
           </div>
           <div className="flex items-center gap-5 text-center">
-            <div><div className="text-lg font-bold">{actives.length}</div><div className="text-[11px] text-white/60">ventes</div></div>
-            <div><div className="text-lg font-bold">{tires}<span className="text-xs font-normal text-white/60">/160</span></div><div className="text-[11px] text-white/60">boules tirées</div></div>
-            <div><div className="text-lg font-bold">{noelEuro(brut)}</div><div className="text-[11px] text-white/60">primes brutes</div></div>
+            <div><div className="font-serif text-xl">{actives.length}</div><div className="text-[11px] text-[#f4ead8]/60">ventes</div></div>
+            <div><div className="font-serif text-xl">{tires}<span className="text-xs font-normal text-[#f4ead8]/60">/160</span></div><div className="text-[11px] text-[#f4ead8]/60">boules tirées</div></div>
+            <div><div className="font-serif text-xl">{noelEuro(brut)}</div><div className="text-[11px] text-[#f4ead8]/60">primes brutes</div></div>
           </div>
         </div>
       </div>
-      {d.error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">Chargement impossible : {d.error}</div>}
+      {d.error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-[#f0a999]">Chargement impossible : {d.error}</div>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1.5">
           {views.map(([id, lab]) => (
-            <button key={id} onClick={() => setView(id)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${view === id ? "bg-red-600 text-white" : "bg-white/10 text-white/80 hover:bg-white/20"}`}>{lab}</button>
+            <button key={id} onClick={() => setView(id)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${view === id ? "bg-[#c9a86a] text-[#241b10]" : "bg-[#c9a86a]/10 text-[#f4ead8]/80 hover:bg-[#c9a86a]/20"}`}>{lab}</button>
           ))}
         </div>
         <div className="flex gap-2">
@@ -14433,11 +14472,11 @@ function NoelTab({ vendeursList, showToast, onClose }) {
             <select className={`${s.input} !w-auto`} value={fListe} onChange={(e) => setFListe(e.target.value)}><option value="">Toutes couleurs</option>{["A", "B", "C"].map((x) => <option key={x} value={x}>{x} · {NOEL_CHIP[x].label}</option>)}</select>
           </div>
           {d.loading ? <div className={`py-8 text-center text-sm ${s.sub}`}>Chargement…</div> : !filtered.length ? (
-            <div className={`rounded-xl border border-dashed py-10 text-center text-sm border-white/20 ${s.sub}`}>{d.ventes.length ? "Aucune vente pour ce filtre." : "Aucune vente enregistrée. L'opération démarre le 1er décembre."}</div>
+            <div className={`rounded-xl border border-dashed py-10 text-center text-sm border-[#c9a86a]/20 ${s.sub}`}>{d.ventes.length ? "Aucune vente pour ce filtre." : "Aucune vente enregistrée. L'opération démarre le 1er décembre."}</div>
           ) : (
-            <div className={`divide-y overflow-hidden rounded-xl border divide-white/10 border-white/15 bg-black/20`}>
+            <div className={`divide-y overflow-hidden rounded-xl border divide-[#c9a86a]/15 border-[#c9a86a]/25 bg-[#17130f]/55`}>
               {filtered.map((v) => (
-                <button key={v.id} onClick={() => setForm(v)} className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-white/10 ${v.annule ? "opacity-60" : ""}`}>
+                <button key={v.id} onClick={() => setForm(v)} className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-[#c9a86a]/10 ${v.annule ? "opacity-60" : ""}`}>
                   <NoelListeChip liste={v.liste} />
                   <div className="min-w-0 flex-1">
                     <div className={`truncate text-sm font-semibold ${s.title} ${v.annule ? "line-through" : ""}`}>{v.vendeur} <span className={`font-normal ${s.sub}`}>· {v.type} · {v.site}</span></div>
@@ -14446,8 +14485,8 @@ function NoelTab({ vendeursList, showToast, onClose }) {
                   <div className="flex shrink-0 items-center gap-1.5 text-[11px] font-bold">
                     {v.financement && <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-blue-300">Fin.</span>}
                     {v.onecare && <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-violet-300">OC</span>}
-                    {v.mise_route && <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300">MAD</span>}
-                    {!v.dossier_complet && !v.annule && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-300" title="Dossier à compléter">Dossier</span>}
+                    {v.mise_route && <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[#c4d6bf]">MAD</span>}
+                    {!v.dossier_complet && !v.annule && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[#e6c277]" title="Dossier à compléter">Dossier</span>}
                   </div>
                   <div className={`w-16 shrink-0 text-right text-sm font-bold ${v.montant == null ? s.sub : s.title}`}>{v.montant == null ? "à tirer" : `${v.montant} €`}</div>
                 </button>
@@ -14466,13 +14505,13 @@ function NoelTab({ vendeursList, showToast, onClose }) {
               return (
                 <div key={l} className={`rounded-xl border p-3 ${s.card}`}>
                   <div className="mb-2 flex items-center justify-between"><NoelListeChip liste={l} /><span className={`text-xs ${s.sub}`}>{st.reste} restantes sur {st.total}</span></div>
-                  <div className={`mb-3 h-1.5 overflow-hidden rounded-full bg-white/10`}><div className={`h-full ${NOEL_CHIP[l].bar}`} style={{ width: `${(st.tires / st.total) * 100}%` }} /></div>
+                  <div className={`mb-3 h-1.5 overflow-hidden rounded-full bg-[#c9a86a]/10`}><div className={`h-full ${NOEL_CHIP[l].bar}`} style={{ width: `${(st.tires / st.total) * 100}%` }} /></div>
                   <div className="space-y-1">
                     {st.paliers.map((p) => (
                       <div key={p.montant} className="flex items-center gap-2 text-sm">
                         <span className={`w-14 font-semibold ${s.title}`}>{p.montant} €</span>
-                        <div className="flex flex-1 flex-wrap gap-0.5">{Array.from({ length: p.total }, (_, i) => <span key={i} className={`h-2 w-2 rounded-full ${i < p.tires ? "bg-white/20" : NOEL_CHIP[l].bar}`} />)}</div>
-                        <span className={`w-12 text-right text-xs ${p.reste < 0 ? "font-bold text-red-300" : s.sub}`}>{p.reste}/{p.total}</span>
+                        <div className="flex flex-1 flex-wrap gap-0.5">{Array.from({ length: p.total }, (_, i) => <span key={i} className={`h-2 w-2 rounded-full ${i < p.tires ? "bg-[#c9a86a]/20" : NOEL_CHIP[l].bar}`} />)}</div>
+                        <span className={`w-12 text-right text-xs ${p.reste < 0 ? "font-bold text-[#f0a999]" : s.sub}`}>{p.reste}/{p.total}</span>
                       </div>
                     ))}
                   </div>
@@ -14481,13 +14520,13 @@ function NoelTab({ vendeursList, showToast, onClose }) {
             })}
           </div>
           <div className={`rounded-xl border ${s.card}`}>
-            <div className={`flex items-center gap-2 border-b px-3 py-2 text-sm font-bold border-white/10 ${s.title}`}><Gift size={15} className="text-red-500" />Bonus secrétaires</div>
+            <div className={`flex items-center gap-2 border-b px-3 py-2 text-sm font-bold border-[#c9a86a]/10 ${s.title}`}><Gift size={15} className="text-red-500" />Bonus secrétaires</div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className={`text-left text-[11px] uppercase tracking-wider ${s.sub}`}><th className="px-3 py-2">Site</th>{["A", "B", "C"].map((l) => <th key={l} className="px-3 py-2"><NoelListeChip liste={l} soft /></th>)}</tr></thead>
                 <tbody>
                   {bonusSites.map((row) => (
-                    <tr key={row.site} className={`border-t border-white/10`}>
+                    <tr key={row.site} className={`border-t border-[#c9a86a]/10`}>
                       <td className={`px-3 py-2 font-semibold ${s.title}`}>{row.site}</td>
                       {row.listes.map((c) => (
                         <td key={c.liste} className="px-3 py-2">
@@ -14505,7 +14544,7 @@ function NoelTab({ vendeursList, showToast, onClose }) {
 
       {view === "primes" && (
         <div className="space-y-3">
-          {!primes.length ? <div className={`rounded-xl border border-dashed py-10 text-center text-sm border-white/20 ${s.sub}`}>Les primes par vendeur apparaîtront avec les premières ventes.</div> : primes.map((p) => (
+          {!primes.length ? <div className={`rounded-xl border border-dashed py-10 text-center text-sm border-[#c9a86a]/20 ${s.sub}`}>Les primes par vendeur apparaîtront avec les premières ventes.</div> : primes.map((p) => (
             <div key={p.nom} className={`rounded-xl border p-3 ${s.card}`}>
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                 <div className={`text-sm font-bold ${s.title}`}>{p.nom} <span className={`font-normal ${s.sub}`}>· {p.n} vente{p.n > 1 ? "s" : ""}{p.incomplets ? ` · ${p.incomplets} dossier${p.incomplets > 1 ? "s" : ""} à compléter` : ""}</span></div>
@@ -14515,12 +14554,12 @@ function NoelTab({ vendeursList, showToast, onClose }) {
                 {["VN", "VO"].filter((g) => p.groupes[g].n).map((g) => {
                   const x = p.groupes[g];
                   return (
-                    <div key={g} className={`rounded-lg border p-2 border-white/10`}>
+                    <div key={g} className={`rounded-lg border p-2 border-[#c9a86a]/10`}>
                       <div className={`mb-1 flex justify-between text-xs ${s.sub}`}><span className="font-bold">{g === "VN" ? "VN + VD" : "VO"} · {x.n} vente{x.n > 1 ? "s" : ""}</span><span>{noelEuro(x.brut)}{x.abattement ? ` −${x.abattement} % = ${noelEuro(x.net)}` : ""}</span></div>
                       <div className="flex flex-wrap gap-1.5">
                         {NOEL_CRITERES.map(([k, lab]) => {
                           const ok = !x.manque.includes(k);
-                          return <span key={k} className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${ok ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300"}`}>{ok ? "✓" : "✗"} {lab} {x.taux[k]} % / {NOEL_OBJECTIFS[g][k]} %</span>;
+                          return <span key={k} className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${ok ? "bg-[#9fb39a]/20 text-[#c4d6bf]" : "bg-[#c4483a]/20 text-[#f0a999]"}`}>{ok ? "✓" : "✗"} {lab} {x.taux[k]} % / {NOEL_OBJECTIFS[g][k]} %</span>;
                         })}
                       </div>
                     </div>
@@ -14547,14 +14586,14 @@ function NoelBonusCell({ dark, c, site, stock, onRemettre, onAnnuler }) {
   const [m, setM] = useState("");
   const dispo = noelMontantsDispo(stock, c.liste, null);
   if (c.remis) {
-    return <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300"><Check size={13} />{c.remis.montant} € remis <button className={`font-normal underline ${s.sub}`} onClick={() => { if (window.confirm("Annuler la remise de cette boule bonus ?")) onAnnuler(site, c.liste).catch(() => {}); }}>annuler</button></span>;
+    return <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#c4d6bf]"><Check size={13} />{c.remis.montant} € remis <button className={`font-normal underline ${s.sub}`} onClick={() => { if (window.confirm("Annuler la remise de cette boule bonus ?")) onAnnuler(site, c.liste).catch(() => {}); }}>annuler</button></span>;
   }
   if (!c.atteint) return <span className={`text-xs ${s.sub}`}>{c.count} / {c.seuil}</span>;
-  if (!open) return <button className="rounded-lg bg-red-600 px-2 py-1 text-xs font-bold text-white" onClick={() => setOpen(true)}>Bonus à remettre</button>;
+  if (!open) return <button className="rounded-lg bg-[#b9573b] px-2 py-1 text-xs font-bold text-[#fbf3e4]" onClick={() => setOpen(true)}>Bonus à remettre</button>;
   return (
     <span className="inline-flex items-center gap-1">
       <select className={`${s.input} !w-auto !py-1`} value={m} onChange={(e) => setM(e.target.value)}><option value="">Boule…</option>{dispo.map((x) => <option key={x} value={x}>{x} €</option>)}</select>
-      <button disabled={!m} className="rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white disabled:opacity-50" onClick={() => onRemettre(site, c.liste, Number(m)).then(() => setOpen(false)).catch(() => {})}>OK</button>
+      <button disabled={!m} className="rounded-lg bg-[#5c7f66] px-2 py-1 text-xs font-bold text-[#f4ead8] disabled:opacity-50" onClick={() => onRemettre(site, c.liste, Number(m)).then(() => setOpen(false)).catch(() => {})}>OK</button>
     </span>
   );
 }
@@ -14591,7 +14630,7 @@ function NoelVehicules({ dark, d, showToast }) {
       <div className="flex flex-wrap items-center gap-2">
         <input className={`${s.input} !w-auto min-w-[180px] flex-1`} placeholder="Rechercher dans la liste…" value={q} onChange={(e) => setQ(e.target.value)} />
         <label className={`${s.primaryBtn} cursor-pointer`}><Upload size={14} className="mr-1 inline" />Importer la liste<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} /></label>
-        {d.vehicules.length > 0 && <button className="text-sm font-semibold text-red-300" onClick={() => { if (window.confirm(`Vider la liste (${d.vehicules.length} véhicules) ? Les ventes déjà saisies sont conservées.`)) d.clearVehicules().catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>Vider</button>}
+        {d.vehicules.length > 0 && <button className="text-sm font-semibold text-[#f0a999]" onClick={() => { if (window.confirm(`Vider la liste (${d.vehicules.length} véhicules) ? Les ventes déjà saisies sont conservées.`)) d.clearVehicules().catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>Vider</button>}
       </div>
       {preview && (
         <div className={`space-y-2 rounded-xl border p-3 text-sm ${s.card} ${s.title}`}>
@@ -14604,9 +14643,9 @@ function NoelVehicules({ dark, d, showToast }) {
         </div>
       )}
       {!d.vehicules.length ? (
-        <div className={`rounded-xl border border-dashed py-10 text-center text-sm border-white/20 ${s.sub}`}>La liste des véhicules n'est pas encore importée. Les ventes se saisissent quand même avec une référence libre.</div>
+        <div className={`rounded-xl border border-dashed py-10 text-center text-sm border-[#c9a86a]/20 ${s.sub}`}>La liste des véhicules n'est pas encore importée. Les ventes se saisissent quand même avec une référence libre.</div>
       ) : (
-        <div className={`max-h-[60vh] divide-y overflow-y-auto rounded-xl border divide-white/10 border-white/15 bg-black/20`}>
+        <div className={`max-h-[60vh] divide-y overflow-y-auto rounded-xl border divide-[#c9a86a]/15 border-[#c9a86a]/25 bg-[#17130f]/55`}>
           {list.slice(0, 400).map((v) => (
             <div key={v.id} className="flex items-center gap-3 px-3 py-2 text-sm">
               {v.liste ? <NoelListeChip liste={v.liste} soft /> : <span className={`w-16 text-xs ${s.sub}`}>—</span>}
