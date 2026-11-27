@@ -81,7 +81,7 @@
   @keyframes sparkle { 50% { transform: scale(1.12) rotate(8deg); } }
   #tree3d { display: block; width: 100%; aspect-ratio: 3 / 4; cursor: pointer; touch-action: manipulation; position: relative; }
   .stage[data-mode="3d"] .tilt { display: none; }
-  .stage[data-mode="3d"] { width: min(92vw, 400px, 52vh); }
+  .stage[data-mode="3d"] { width: min(94vw, 460px, 54vh); }
   .stage[data-mode="svg"] #tree3d { display: none; }
   /* spectacle lumineux (clic sur l'étoile, Surprise) */
   .show .lb { animation-duration: .7s; }
@@ -495,31 +495,33 @@
     var TI3 = [[0, 0.36, 0.74], [0.2, 0.58, 0.62], [0.4, 0.76, 0.5], [0.58, 0.9, 0.4], [0.74, 1.02, 0.3]];
     function rad(t) { var r = 0.015; TI3.forEach(function (q) { if (t >= q[0] && t <= q[1]) r = Math.max(r, q[2] * (q[1] - t) / (q[1] - q[0])); }); return r; }
     function T3_draw(ctx, mx, my, S, u, cosP, sinP, CAM) {
-      var TI = [[0, 0.36, 0.74], [0.2, 0.58, 0.62], [0.4, 0.76, 0.5], [0.58, 0.9, 0.4], [0.74, 1.02, 0.3]];
+      var TI = [[0, 0.36, 0.74], [0.2, 0.58, 0.62], [0.4, 0.76, 0.5], [0.58, 0.9, 0.4], [0.74, 1.02, 0.3]], N = 9;
+      function trace(cyb, Rx, Ry, cyt, R, stroke) {
+        var bump = 8 * u * (R / 0.74 + 0.4);
+        if (!stroke) { ctx.moveTo(mx, cyt); ctx.lineTo(mx - Rx, cyb); } else ctx.moveTo(mx - Rx, cyb);
+        for (var j = 1; j <= N; j++) {
+          var a = Math.PI - (j / N) * Math.PI, am = Math.PI - ((j - 0.5) / N) * Math.PI;
+          ctx.quadraticCurveTo(mx + Math.cos(am) * Rx * 1.04, cyb + Math.sin(am) * Ry + bump, mx + Math.cos(a) * Rx, cyb + Math.sin(a) * Ry);
+        }
+      }
       for (var k = 0; k < TI.length; k++) {
         var tb = TI[k][0], tt = TI[k][1], R = TI[k][2];
         var yb = -0.75 + tb * 1.5, yt = -0.75 + tt * 1.5;
         var fb = CAM / (CAM - yb * sinP), ft = CAM / (CAM - yt * sinP);
         var cyb = my - yb * cosP * fb * S, cyt = my - yt * cosP * ft * S;
         var Rx = R * fb * S, Ry = R * sinP * fb * S;
+        if (k > 0) { // ombre portée de l'étage sur celui du dessous
+          ctx.save(); ctx.translate(0, 11 * u); ctx.beginPath(); trace(cyb, Rx, Ry, cyt, R, false); ctx.closePath(); ctx.fillStyle = "rgba(0,22,14,.5)"; ctx.fill(); ctx.restore();
+        }
         var gr = ctx.createLinearGradient(mx - Rx, 0, mx + Rx, 0);
-        gr.addColorStop(0, "#07402e"); gr.addColorStop(0.32, "#14975f"); gr.addColorStop(0.5, "#1fbb86"); gr.addColorStop(0.78, "#0d7a53"); gr.addColorStop(1, "#052f23");
-        ctx.beginPath(); ctx.moveTo(mx, cyt); ctx.lineTo(mx - Rx, cyb);
-        var N = 9;
-        for (var j = 0; j <= N; j++) {
-          var a = Math.PI - (j / N) * Math.PI, px = mx + Math.cos(a) * Rx, py = cyb + Math.sin(a) * Ry;
-          if (j === 0) continue;
-          var am = Math.PI - ((j - 0.5) / N) * Math.PI;
-          ctx.quadraticCurveTo(mx + Math.cos(am) * Rx * 1.03, cyb + Math.sin(am) * Ry + 7 * u * (R / 0.74 + 0.4), px, py);
-        }
-        ctx.closePath(); ctx.fillStyle = gr; ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.6 * u; ctx.lineJoin = "round";
-        ctx.beginPath(); ctx.moveTo(mx - Rx, cyb);
-        for (j = 1; j <= N; j++) {
-          var a2 = Math.PI - (j / N) * Math.PI, am2 = Math.PI - ((j - 0.5) / N) * Math.PI;
-          ctx.quadraticCurveTo(mx + Math.cos(am2) * Rx * 1.03, cyb + Math.sin(am2) * Ry + 7 * u * (R / 0.74 + 0.4), mx + Math.cos(a2) * Rx, cyb + Math.sin(a2) * Ry);
-        }
-        ctx.stroke();
+        gr.addColorStop(0, "#053a29"); gr.addColorStop(0.28, "#12a468"); gr.addColorStop(0.46, "#32dba2"); gr.addColorStop(0.7, "#0e8a5b"); gr.addColorStop(1, "#032419");
+        ctx.beginPath(); trace(cyb, Rx, Ry, cyt, R, false); ctx.closePath(); ctx.fillStyle = gr; ctx.fill();
+        var vg = ctx.createLinearGradient(0, cyt, 0, cyb);
+        vg.addColorStop(0, "rgba(0,30,18,.45)"); vg.addColorStop(0.55, "rgba(0,30,18,0)"); vg.addColorStop(1, "rgba(180,255,220,.14)");
+        ctx.beginPath(); trace(cyb, Rx, Ry, cyt, R, false); ctx.closePath(); ctx.fillStyle = vg; ctx.fill();
+        ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.lineWidth = 2.6 * u; ctx.lineJoin = "round"; ctx.lineCap = "round";
+        ctx.shadowColor = "rgba(255,255,255,.55)"; ctx.shadowBlur = 7 * u;
+        ctx.beginPath(); trace(cyb, Rx, Ry, cyt, R, true); ctx.stroke(); ctx.restore();
       }
     }
 
@@ -530,14 +532,14 @@
       items.push(it); return it;
     }
     var i, t, a;
-    var NFOL = window.innerWidth < 600 ? 800 : 1200;
+    var NFOL = window.innerWidth < 600 ? 260 : 420;
     for (i = 0; i < NFOL; i++) {
       t = 1 - Math.sqrt(Math.random()); a = Math.random() * 6.2832;
-      add(0, t, a, rad(t) * (0.45 + 0.55 * Math.random()), { gt: i % 3, s: 0.9 + Math.random() * 1.5 });
+      add(0, t, a, rad(t) * (0.82 + 0.2 * Math.random()), { gt: i % 3, s: 0.9 + Math.random() * 1.3 });
     }
     for (var st = 0; st < 2; st++) {
-      for (i = 0; i < 150; i++) {
-        t = 0.03 + (i / 150) * 0.94; a = t * 6.2832 * 5.2 + st * Math.PI;
+      for (i = 0; i < 100; i++) {
+        t = 0.03 + (i / 100) * 0.94; a = t * 6.2832 * 5.2 + st * Math.PI;
         add(1, t, a, rad(t) * 1.05 + 0.012, { i: i + st * 2, st: st });
       }
     }
@@ -572,7 +574,7 @@
       var show = stageEl.classList.contains("show");
       cx3.setTransform(dpr3, 0, 0, dpr3, 0, 0);
       cx3.clearRect(0, 0, w3, h3);
-      var S = h3 * 0.41, mx = w3 / 2, my = h3 * 0.54, c = Math.cos(theta), s = Math.sin(theta), n = items.length, it, k;
+      var S = h3 * 0.44, mx = w3 / 2, my = h3 * 0.54, c = Math.cos(theta), s = Math.sin(theta), n = items.length, it, k;
       for (k = 0; k < n; k++) {
         it = items[k];
         var x1 = it.x * c - it.z * s, z1 = it.x * s + it.z * c;
@@ -600,12 +602,13 @@
         } else if (it.k === 1) {
           var tw = Math.sin(tNow * spd - it.t * 16 + it.st * 2);
           var b = 0.4 + 0.6 * (tw > 0 ? tw : 0);
-          var sz = (9 + 10 * b) * it.sf * u;
+          var sz = (13 + 12 * b) * it.sf * u;
           cx3.globalAlpha = Math.min(1, b * (0.35 + 0.65 * depth) + 0.12);
           cx3.drawImage(sprites[(it.i + hue) % 5], it.sx - sz / 2, it.sy - sz / 2, sz, sz);
+          cx3.fillStyle = "#fff"; cx3.beginPath(); cx3.arc(it.sx, it.sy, (1 + 1.2 * b) * it.sf * u, 0, 6.2832); cx3.fill();
           cx3.globalAlpha = 1;
         } else if (it.k === 2) {
-          var r = 8 * it.sf * u * (1 + it.pulse * 0.4);
+          var r = 10 * it.sf * u * (1 + it.pulse * 0.4);
           it.rr = r;
           cx3.globalAlpha = 0.5 + 0.5 * depth;
           var gl = cx3.createRadialGradient(it.sx, it.sy, r * 0.5, it.sx, it.sy, r * 2.2);
