@@ -492,8 +492,37 @@
       gr.addColorStop(0, "#fffbe0"); gr.addColorStop(0.2, "#ffd36bcc"); gr.addColorStop(1, "#ffd36b00");
       g.fillStyle = gr; g.fillRect(0, 0, 96, 96); return s;
     })();
-    var RB = 0.66;
-    function rad(t) { return Math.max(0.015, RB * (1 - t) * (0.8 + 0.2 * Math.cos(t * Math.PI * 8))); }
+    var TI3 = [[0, 0.36, 0.74], [0.2, 0.58, 0.62], [0.4, 0.76, 0.5], [0.58, 0.9, 0.4], [0.74, 1.02, 0.3]];
+    function rad(t) { var r = 0.015; TI3.forEach(function (q) { if (t >= q[0] && t <= q[1]) r = Math.max(r, q[2] * (q[1] - t) / (q[1] - q[0])); }); return r; }
+    function T3_draw(ctx, mx, my, S, u, cosP, sinP, CAM) {
+      var TI = [[0, 0.36, 0.74], [0.2, 0.58, 0.62], [0.4, 0.76, 0.5], [0.58, 0.9, 0.4], [0.74, 1.02, 0.3]];
+      for (var k = 0; k < TI.length; k++) {
+        var tb = TI[k][0], tt = TI[k][1], R = TI[k][2];
+        var yb = -0.75 + tb * 1.5, yt = -0.75 + tt * 1.5;
+        var fb = CAM / (CAM - yb * sinP), ft = CAM / (CAM - yt * sinP);
+        var cyb = my - yb * cosP * fb * S, cyt = my - yt * cosP * ft * S;
+        var Rx = R * fb * S, Ry = R * sinP * fb * S;
+        var gr = ctx.createLinearGradient(mx - Rx, 0, mx + Rx, 0);
+        gr.addColorStop(0, "#07402e"); gr.addColorStop(0.32, "#14975f"); gr.addColorStop(0.5, "#1fbb86"); gr.addColorStop(0.78, "#0d7a53"); gr.addColorStop(1, "#052f23");
+        ctx.beginPath(); ctx.moveTo(mx, cyt); ctx.lineTo(mx - Rx, cyb);
+        var N = 9;
+        for (var j = 0; j <= N; j++) {
+          var a = Math.PI - (j / N) * Math.PI, px = mx + Math.cos(a) * Rx, py = cyb + Math.sin(a) * Ry;
+          if (j === 0) continue;
+          var am = Math.PI - ((j - 0.5) / N) * Math.PI;
+          ctx.quadraticCurveTo(mx + Math.cos(am) * Rx * 1.03, cyb + Math.sin(am) * Ry + 7 * u * (R / 0.74 + 0.4), px, py);
+        }
+        ctx.closePath(); ctx.fillStyle = gr; ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.6 * u; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.moveTo(mx - Rx, cyb);
+        for (j = 1; j <= N; j++) {
+          var a2 = Math.PI - (j / N) * Math.PI, am2 = Math.PI - ((j - 0.5) / N) * Math.PI;
+          ctx.quadraticCurveTo(mx + Math.cos(am2) * Rx * 1.03, cyb + Math.sin(am2) * Ry + 7 * u * (R / 0.74 + 0.4), mx + Math.cos(a2) * Rx, cyb + Math.sin(a2) * Ry);
+        }
+        ctx.stroke();
+      }
+    }
+
     var items = [], baubles = [];
     function add(kind, t, a, rr, extra) {
       var it = { k: kind, y: -0.75 + t * 1.5, x: Math.cos(a) * rr, z: Math.sin(a) * rr, t: t, sx: 0, sy: 0, sz: 0, sf: 1 };
@@ -501,10 +530,10 @@
       items.push(it); return it;
     }
     var i, t, a;
-    var NFOL = window.innerWidth < 600 ? 1300 : 2000;
+    var NFOL = window.innerWidth < 600 ? 800 : 1200;
     for (i = 0; i < NFOL; i++) {
       t = 1 - Math.sqrt(Math.random()); a = Math.random() * 6.2832;
-      add(0, t, a, rad(t) * (0.45 + 0.55 * Math.random()), { gt: i % 3, s: 1.1 + Math.random() * 1.9 });
+      add(0, t, a, rad(t) * (0.45 + 0.55 * Math.random()), { gt: i % 3, s: 0.9 + Math.random() * 1.5 });
     }
     for (var st = 0; st < 2; st++) {
       for (i = 0; i < 150; i++) {
@@ -523,10 +552,10 @@
       add(3, 0, a, fr, { y: -0.77 + Math.random() * 0.02 });
     }
     // ombres de vert selon la profondeur
-    var GREENS = [[31, 200, 135], [18, 150, 105], [110, 235, 175]];
+    var GREENS = [[70, 240, 170], [40, 205, 140], [150, 255, 205]];
     var shades = GREENS.map(function (c) {
       var arr = [];
-      for (var b = 0; b < 6; b++) { var m = 0.22 + 0.78 * b / 5; arr.push("rgb(" + Math.round(c[0] * m) + "," + Math.round(c[1] * m) + "," + Math.round(c[2] * m) + ")"); }
+      for (var b = 0; b < 6; b++) { var m = 0.4 + 0.6 * b / 5; arr.push("rgb(" + Math.round(c[0] * m) + "," + Math.round(c[1] * m) + "," + Math.round(c[2] * m) + ")"); }
       return arr;
     });
     function size3() {
@@ -554,11 +583,12 @@
       items.sort(function (p, q) { return p.sz - q.sz; });
       // sol + tronc
       var base = my + 0.75 * S * 0.98;
-      cx3.save(); cx3.translate(mx, base + 8 * u); cx3.scale(1, 0.16);
+      cx3.save(); cx3.translate(mx, base + 16 * u); cx3.scale(1, 0.16);
       var fl = cx3.createRadialGradient(0, 0, 0, 0, 0, 150 * u);
       fl.addColorStop(0, "rgba(159,208,255,.42)"); fl.addColorStop(1, "rgba(159,208,255,0)");
       cx3.fillStyle = fl; cx3.beginPath(); cx3.arc(0, 0, 150 * u, 0, 6.2832); cx3.fill(); cx3.restore();
-      cx3.fillStyle = "#8a5a35"; cx3.fillRect(mx - 9 * u, base - 22 * u, 18 * u, 26 * u);
+      cx3.fillStyle = "#8a5a35"; cx3.fillRect(mx - 10 * u, base - 8 * u, 20 * u, 26 * u);
+      T3_draw(cx3, mx, my, S, u, cosP, sinP, CAM);
       var spd = show ? 9 : 3.2, hue = show ? Math.floor(tNow * 6) : 0;
       for (k = 0; k < n; k++) {
         it = items[k];

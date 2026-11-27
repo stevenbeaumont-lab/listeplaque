@@ -14114,6 +14114,36 @@ function NoelSnow({ count = 40 }) {
   return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />;
 }
 
+// Étages du sapin (silhouette pleine, bords enneigés) dessinés derrière les lumières.
+function noelDrawTiers(ctx, mx, my, S, u, cosP, sinP, CAM) {
+  var TI = [[0, 0.36, 0.74], [0.2, 0.58, 0.62], [0.4, 0.76, 0.5], [0.58, 0.9, 0.4], [0.74, 1.02, 0.3]];
+  for (var k = 0; k < TI.length; k++) {
+    var tb = TI[k][0], tt = TI[k][1], R = TI[k][2];
+    var yb = -0.75 + tb * 1.5, yt = -0.75 + tt * 1.5;
+    var fb = CAM / (CAM - yb * sinP), ft = CAM / (CAM - yt * sinP);
+    var cyb = my - yb * cosP * fb * S, cyt = my - yt * cosP * ft * S;
+    var Rx = R * fb * S, Ry = R * sinP * fb * S;
+    var gr = ctx.createLinearGradient(mx - Rx, 0, mx + Rx, 0);
+    gr.addColorStop(0, "#07402e"); gr.addColorStop(0.32, "#14975f"); gr.addColorStop(0.5, "#1fbb86"); gr.addColorStop(0.78, "#0d7a53"); gr.addColorStop(1, "#052f23");
+    ctx.beginPath(); ctx.moveTo(mx, cyt); ctx.lineTo(mx - Rx, cyb);
+    var N = 9;
+    for (var j = 0; j <= N; j++) {
+      var a = Math.PI - (j / N) * Math.PI, px = mx + Math.cos(a) * Rx, py = cyb + Math.sin(a) * Ry;
+      if (j === 0) continue;
+      var am = Math.PI - ((j - 0.5) / N) * Math.PI;
+      ctx.quadraticCurveTo(mx + Math.cos(am) * Rx * 1.03, cyb + Math.sin(am) * Ry + 7 * u * (R / 0.74 + 0.4), px, py);
+    }
+    ctx.closePath(); ctx.fillStyle = gr; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.6 * u; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(mx - Rx, cyb);
+    for (j = 1; j <= N; j++) {
+      var a2 = Math.PI - (j / N) * Math.PI, am2 = Math.PI - ((j - 0.5) / N) * Math.PI;
+      ctx.quadraticCurveTo(mx + Math.cos(am2) * Rx * 1.03, cyb + Math.sin(am2) * Ry + 7 * u * (R / 0.74 + 0.4), mx + Math.cos(a2) * Rx, cyb + Math.sin(a2) * Ry);
+    }
+    ctx.stroke();
+  }
+}
+
 // Le sapin : chaque lumière est une boule de l'opération (160). Éteinte = déjà tirée. Il tourne tout seul, comme sur la page de fête.
 function NoelSapin({ stock }) {
   const ref = useRef(null);
@@ -14135,21 +14165,21 @@ function NoelSapin({ stock }) {
     };
     const sprites = { A: mkSprite(COL.A, 48), B: mkSprite(COL.B, 48), C: mkSprite(COL.C, 64) };
     const gold = mkSprite("#ffd36b", 96);
-    const RB = 0.66;
-    const rad = (t) => Math.max(0.015, RB * (1 - t) * (0.8 + 0.2 * Math.cos(t * Math.PI * 8)));
+    const TI = [[0, 0.36, 0.74], [0.2, 0.58, 0.62], [0.4, 0.76, 0.5], [0.58, 0.9, 0.4], [0.74, 1.02, 0.3]];
+    const rad = (t) => { let r = 0.015; for (const q of TI) if (t >= q[0] && t <= q[1]) r = Math.max(r, q[2] * (q[1] - t) / (q[1] - q[0])); return r; };
     const items = [];
     const push = (it) => { it.sx = 0; it.sy = 0; it.sz = 0; it.sf = 1; items.push(it); };
-    const nFol = window.innerWidth < 600 ? 700 : 1000;
+    const nFol = window.innerWidth < 600 ? 500 : 800;
     for (let i = 0; i < nFol; i++) {
       const t = 1 - Math.sqrt(Math.random()), a = Math.random() * 6.2832, r = rad(t) * (0.4 + 0.6 * Math.random());
-      push({ k: 0, x: Math.cos(a) * r, y: -0.75 + t * 1.5, z: Math.sin(a) * r, g: i % 3, s: 1.1 + Math.random() * 1.8 });
+      push({ k: 0, x: Math.cos(a) * r, y: -0.75 + t * 1.5, z: Math.sin(a) * r, g: i % 3, s: 0.9 + Math.random() * 1.4 });
     }
     NOEL_SAPIN.forEach((p, i) => {
       const t = 1 - Math.sqrt((i + 0.5) / 160), a = i * 2.39996, r = rad(t) * 1.0 + 0.012;
       push({ k: 1, x: Math.cos(a) * r, y: -0.75 + t * 1.5, z: Math.sin(a) * r, liste: p.liste, ord: p.ord, ph: Math.random() * 6.28 });
     });
-    const GREENS = [[31, 200, 135], [18, 150, 105], [110, 235, 175]];
-    const shades = GREENS.map((c) => Array.from({ length: 6 }, (_, b) => { const m = 0.2 + 0.8 * b / 5; return `rgb(${Math.round(c[0] * m)},${Math.round(c[1] * m)},${Math.round(c[2] * m)})`; }));
+    const GREENS = [[70, 240, 170], [40, 205, 140], [150, 255, 205]];
+    const shades = GREENS.map((c) => Array.from({ length: 6 }, (_, b) => { const m = 0.4 + 0.6 * b / 5; return `rgb(${Math.round(c[0] * m)},${Math.round(c[1] * m)},${Math.round(c[2] * m)})`; }));
     let w = 0, h = 0, u = 1, dpr = 1, theta = 0.4, tNow = 0, last = 0, raf = 0, alive = true;
     const PITCH = 0.2, cosP = Math.cos(PITCH), sinP = Math.sin(PITCH), CAM = 3.4;
     const size = () => {
@@ -14173,11 +14203,12 @@ function NoelSapin({ stock }) {
       }
       items.sort((p, q) => p.sz - q.sz);
       const base = my + 0.75 * S * 0.98;
-      ctx.save(); ctx.translate(mx, base + 8 * u); ctx.scale(1, 0.16);
+      ctx.save(); ctx.translate(mx, base + 14 * u); ctx.scale(1, 0.16);
       const fl = ctx.createRadialGradient(0, 0, 0, 0, 0, 140 * u);
       fl.addColorStop(0, "rgba(159,208,255,.4)"); fl.addColorStop(1, "rgba(159,208,255,0)");
       ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(0, 0, 140 * u, 0, 6.2832); ctx.fill(); ctx.restore();
-      ctx.fillStyle = "#8a5a35"; ctx.fillRect(mx - 8 * u, base - 20 * u, 16 * u, 24 * u);
+      ctx.fillStyle = "#8a5a35"; ctx.fillRect(mx - 9 * u, base - 8 * u, 18 * u, 24 * u);
+      noelDrawTiers(ctx, mx, my, S, u, cosP, sinP, CAM);
       for (const it of items) {
         let depth = (it.sz + 0.9) / 1.8; depth = depth < 0 ? 0 : depth > 1 ? 1 : depth;
         if (it.k === 0) {
