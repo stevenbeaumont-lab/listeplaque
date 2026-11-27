@@ -13856,25 +13856,54 @@ function noelNormType(v) {
   if (s === "vn" || s.includes("neuf")) return "VN";
   return null;
 }
-// Transforme une ligne d'import (clés en minuscules) en véhicule. Les colonnes sont devinées d'après leur titre ; la ligne brute est conservée dans « infos ».
-function noelMapVehicule(row) {
+// Couleur de boule selon l'ancienneté en stock : VN et VD rouge < 3 mois (90 j), argent de 3 à 6 mois (90 à 180 j), or au-delà ; VO rouge < 75 j, argent de 75 à 120 j, or au-delà de 120 j.
+function noelListeAnciennete(type, jours) {
+  const j = Number(jours);
+  if (!Number.isFinite(j)) return null;
+  const [s1, s2] = type === "VO" ? [75, 120] : [90, 180];
+  return j < s1 ? "A" : j <= s2 ? "B" : "C";
+}
+// Site du fichier (« FORD CAEN », « FORD / SUZUKI BERNAY »…) vers les sites de l'opération ; Caen dépend du type (VO = Caen VO, sinon Caen VN).
+function noelMapSite(raw, type) {
+  const s = String(raw == null ? "" : raw).trim().toLowerCase();
+  if (!s) return null;
+  if (s.includes("caen")) return type === "VO" ? "Caen VO" : "Caen VN";
+  if (s.includes("lisieux")) return "Lisieux";
+  if (s.includes("cherbourg")) return "Cherbourg";
+  if (/(saint|st)[- ]?l[oô]\b/.test(s)) return "Saint-Lô";
+  if (s.includes("pont") || s.includes("bernay")) return "Pont Audemer";
+  const hit = NOEL_SITES.find((x) => x.toLowerCase() === s);
+  return hit || null;
+}
+// Transforme une ligne d'import (clés en minuscules) en véhicule. Les colonnes sont devinées d'après leur titre ; defType = type de la liste importée (VN, VD ou VO) quand le fichier n'a pas de colonne de type.
+// La couleur vient de la colonne « liste/boule » si elle existe, sinon de l'ancienneté en stock (jours) selon les règles du type.
+function noelMapVehicule(row, defType) {
   const keys = Object.keys(row);
-  const find = (re) => keys.find((k) => re.test(k) && String(row[k] == null ? "" : row[k]).trim() !== "");
+  const filled = (k) => String(row[k] == null ? "" : row[k]).trim() !== "";
+  const find = (re) => keys.find((k) => re.test(k) && filled(k));
   const val = (k) => (k ? String(row[k]).trim() : "");
-  const kRef = find(/^(réf|ref|référence|reference|n° ?stock|stock|immat|immatriculation|n° ?s[ée]rie|vin|n°|numéro|numero)/);
-  const kDes = find(/(désignation|designation|modèle|modele|description|véhicule|vehicule|version|libellé|libelle)/);
+  const kRef = find(/^(n° ?(de )?s[ée]rie|immatriculation|immat)$/) || find(/^vin$/) || find(/^id$/) || find(/^(réf|ref|référence|reference|n° ?stock|stock|immat|immatriculation|n° ?s[ée]rie|vin|n°|numéro|numero)/);
+  const marque = keys.find((k) => /^marque$/.test(k) && filled(k));
+  const modele = keys.find((k) => /^(modèle|modele)$/.test(k) && filled(k));
+  const version = keys.find((k) => /^version$/.test(k) && filled(k));
+  const kDes = find(/^(désignation|designation|description|libellé|libelle)/) || find(/(désignation|designation|modèle|modele|description|véhicule|vehicule|version|libellé|libelle)/);
   const kTyp = find(/^(type|nature|famille)/);
-  const kLis = find(/(liste|couleur|boule)/);
-  const kSit = find(/(site|concession|agence|localisation)/);
-  const ref = val(kRef);
+  const kLis = find(/(liste|boule)/);
+  const kSit = find(/^(site|agence|localisation)/);
+  const kJ = find(/^(jours de stock|nombre de jours en stock|jours en stock|ancienneté|anciennete|jours stock)/);
+  const type = noelNormType(val(kTyp)) || (defType || null);
+  const jRaw = kJ ? parseFloat(String(row[kJ]).replace(",", ".")) : NaN;
+  const jours = Number.isFinite(jRaw) ? Math.max(0, Math.round(jRaw)) : null;
+  const designation = (kDes && String(val(kDes)).length > 0 && /description|désignation|designation|libell/.test(kDes) ? val(kDes) : [marque, modele, version].filter(Boolean).map(val).join(" ")) || val(kDes) || null;
   const infos = {};
-  keys.forEach((k) => { const x = row[k]; if (x !== "" && x != null) infos[k] = typeof x === "object" ? String(x) : x; });
+  if (jours != null) infos.jours_stock = jours;
+  infos.import = new Date().toISOString().slice(0, 10);
   return {
-    ref,
-    designation: val(kDes) || null,
-    type: noelNormType(val(kTyp)),
-    liste: noelNormListe(val(kLis)),
-    site: val(kSit) || null,
+    ref: val(kRef),
+    designation: designation ? designation.replace(/\s+/g, " ").slice(0, 90) : null,
+    type,
+    liste: noelNormListe(val(kLis)) || (jours != null && type ? noelListeAnciennete(type, jours) : null),
+    site: noelMapSite(val(kSit), type),
     infos,
   };
 }
@@ -14603,15 +14632,19 @@ function NoelVehicules({ dark, d, showToast }) {
   const [preview, setPreview] = useState(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const mapAll = (raw, type) => raw.map((r) => noelMapVehicule(r, type)).filter((r) => r.ref);
+  const changeType = (type) => setPreview((p) => ({ ...p, type, rows: mapAll(p.raw, type) }));
   const onFile = async (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = "";
     if (!file) return;
     try {
       const rows = await parseWorkbook(file);
-      const mapped = rows.map(noelMapVehicule).filter((r) => r.ref);
+      const nm = file.name.toLowerCase();
+      const type = /(^|[^a-z])vn([^a-z]|$)/.test(nm) ? "VN" : /(^|[^a-z])vd([^a-z]|$)/.test(nm) ? "VD" : /(^|[^a-z])vo([^a-z]|$)/.test(nm) ? "VO" : (rows[0] && Object.keys(rows[0]).some((k) => /type de vente global|n° de commande/.test(k)) ? "VN" : "VO");
+      const mapped = mapAll(rows, type);
       if (!mapped.length) { showToast("Aucune ligne exploitable : il faut une colonne de référence (n° de série, immat, stock…).", { type: "error" }); return; }
-      setPreview({ name: file.name, total: rows.length, rows: mapped });
+      setPreview({ name: file.name, total: rows.length, raw: rows, type, rows: mapped });
     } catch (err) { showToast(`Lecture impossible : ${err.message || err}`, { type: "error" }); }
   };
   const doImport = async (replace) => {
@@ -14634,7 +14667,8 @@ function NoelVehicules({ dark, d, showToast }) {
       </div>
       {preview && (
         <div className={`space-y-2 rounded-xl border p-3 text-sm ${s.card} ${s.title}`}>
-          <div><b>{preview.name}</b> : {preview.rows.length} véhicules reconnus sur {preview.total} lignes. Couleur trouvée pour {preview.rows.filter((r) => r.liste).length}, type pour {preview.rows.filter((r) => r.type).length}.</div>
+          <div><b>{preview.name}</b> : {preview.rows.length} véhicules reconnus sur {preview.total} lignes. Couleur trouvée pour {preview.rows.filter((r) => r.liste).length}.</div>
+          <div className="flex flex-wrap items-center gap-2 text-xs"><span>Type de la liste :</span><select className={`${s.input} !w-auto`} value={preview.type} onChange={(e) => changeType(e.target.value)}>{NOEL_TYPES.map((x) => <option key={x}>{x}</option>)}</select><span className={s.sub}>Rouge : {preview.rows.filter((r) => r.liste === "A").length} · Argent : {preview.rows.filter((r) => r.liste === "B").length} · Or : {preview.rows.filter((r) => r.liste === "C").length} · sans couleur : {preview.rows.filter((r) => !r.liste).length}</span></div>
           <div className={`text-xs ${s.sub}`}>Exemple : {preview.rows.slice(0, 3).map((r) => `${r.ref}${r.designation ? ` — ${r.designation}` : ""}${r.liste ? ` (${r.liste})` : ""}`).join(" · ")}</div>
           <div className="flex gap-2">
             <button className={s.primaryBtn} disabled={busy} onClick={() => doImport(!!d.vehicules.length && window.confirm("Remplacer la liste existante ? (Annuler = ajouter à la suite)"))}>Importer</button>
