@@ -13751,8 +13751,33 @@ const NOEL_CRITERES = [["financement", "Financement"], ["onecare", "OneCare"], [
 // Les VD comptent avec les VN pour les objectifs ; seuls les VO ont leurs propres objectifs.
 function noelGroupe(type) { return type === "VO" ? "VO" : "VN"; }
 
+// Répartition des boules : 160 au total, partagées entre rouge, argent et or au prorata des véhicules disponibles (non réservés) de chaque couleur dans la liste.
+const NOEL_TOTAL = 160;
+function noelRepartir(total, poids) {
+  const somme = poids.reduce((a, b) => a + b, 0);
+  if (!somme) return poids.map(() => 0);
+  const exact = poids.map((w) => (w * total) / somme);
+  const out = exact.map(Math.floor);
+  let reste = total - out.reduce((a, b) => a + b, 0);
+  exact.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach(([, i]) => { if (reste > 0) { out[i]++; reste--; } });
+  return out;
+}
+function noelRepartition(vehicules) {
+  const n = { A: 0, B: 0, C: 0 };
+  (vehicules || []).forEach((v) => { if (n[v.liste] != null && !(v.infos && v.infos.reserve_le)) n[v.liste]++; });
+  if (!n.A && !n.B && !n.C) return { A: 80, B: 50, C: 30 };
+  const [A, B, C] = noelRepartir(NOEL_TOTAL, [n.A, n.B, n.C]);
+  return { A, B, C };
+}
+// Paliers de montants d'une couleur ramenés au nombre de boules de cette couleur (mêmes proportions que la grille d'origine).
+function noelDistListe(liste, total) {
+  const base = NOEL_LISTES[liste].dist;
+  const nb = noelRepartir(total, base.map((d) => d[1]));
+  return base.map(([montant], i) => [montant, nb[i]]).filter((d) => d[1] > 0);
+}
+
 // Stock de boules : total prévu − boules tirées (ventes avec montant, annulées comprises : la boule a bien été tirée) .
-function noelStock(ventes) {
+function noelStock(ventes, repart) {
   const drawn = { A: {}, B: {}, C: {} };
   const add = (liste, montant) => {
     if (!drawn[liste] || montant == null) return;
@@ -13761,7 +13786,8 @@ function noelStock(ventes) {
   (ventes || []).forEach((v) => add(v.liste, v.montant));
   const out = {};
   for (const liste of Object.keys(NOEL_LISTES)) {
-    const paliers = NOEL_LISTES[liste].dist.map(([montant, total]) => {
+    const dist = repart && repart[liste] != null ? noelDistListe(liste, repart[liste]) : NOEL_LISTES[liste].dist;
+    const paliers = dist.map(([montant, total]) => {
       const tires = drawn[liste][montant] || 0;
       return { montant, total, tires, reste: total - tires };
     });
@@ -13885,13 +13911,13 @@ function noelMapVehicule(row, defType) {
     infos,
   };
 }
-// Sapin des boules : 160 points (14 rangées) répartis en A/B/C au hasard mais toujours dans le même ordre ; un point s'éteint à chaque boule tirée.
-const NOEL_SAPIN = (() => {
+// Sapin des boules : 160 points (14 rangées) répartis en A/B/C (selon la répartition des boules) au hasard mais toujours dans le même ordre ; un point s'éteint à chaque boule tirée.
+function noelSapinDots(tot) {
   let seed = 2026;
   const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const counts = [4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
-  const listes = shuffle([...Array(80).fill("A"), ...Array(50).fill("B"), ...Array(30).fill("C")]);
+  const listes = shuffle([...Array(tot.A).fill("A"), ...Array(tot.B).fill("B"), ...Array(tot.C).fill("C")]);
   const ords = {};
   for (const l of ["A", "B", "C"]) ords[l] = shuffle(Array.from({ length: listes.filter((x) => x === l).length }, (_, i) => i));
   const seen = { A: 0, B: 0, C: 0 };
@@ -13904,7 +13930,7 @@ const NOEL_SAPIN = (() => {
     }
   });
   return dots;
-})();
+}
 function noelEuro(n) { return `${Math.round(n || 0).toLocaleString("fr-FR")} €`; }
 // NOEL-HELPERS-END
 
@@ -14252,7 +14278,7 @@ function NoelSapin({ stock }) {
       const t = 1 - Math.sqrt(Math.random()), a = Math.random() * 6.2832, r = rad(t) * (0.82 + 0.2 * Math.random());
       push({ k: 0, x: Math.cos(a) * r, y: -0.75 + t * 1.5, z: Math.sin(a) * r, g: i % 3, s: 0.9 + Math.random() * 1.4 });
     }
-    NOEL_SAPIN.forEach((p, i) => {
+    noelSapinDots({ A: stock.A.total, B: stock.B.total, C: stock.C.total }).forEach((p, i) => {
       const t = 1 - Math.sqrt((i + 0.5) / 160), a = i * 2.39996, r = rad(t) * 1.0 + 0.012;
       push({ k: 1, x: Math.cos(a) * r, y: -0.75 + t * 1.5, z: Math.sin(a) * r, liste: p.liste, ord: p.ord, ph: Math.random() * 6.28 });
     });
@@ -14339,16 +14365,16 @@ function NoelSapin({ stock }) {
     let iv = 0;
     if (reduce) { draw(); iv = setInterval(draw, 1000); } else raf = requestAnimationFrame(tick);
     return () => { alive = false; cancelAnimationFrame(raf); clearInterval(iv); if (ro) ro.disconnect(); };
-  }, []);
+  }, [stock.A.total, stock.B.total, stock.C.total]);
   return (
     <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-b-3xl rounded-t-[220px] border border-[#c9a86a]/35 bg-[#17130f]/55 p-3 pt-10 text-[#f4ead8] shadow-[0_0_0_6px_rgba(201,168,106,0.08)] backdrop-blur-sm">
-      <canvas ref={ref} className="relative mx-auto block w-full max-w-[420px]" style={{ aspectRatio: "4 / 5" }} role="img" aria-label={`Sapin des boules : ${reste} boules restantes sur 160`} />
+      <canvas ref={ref} className="relative mx-auto block w-full max-w-[420px]" style={{ aspectRatio: "4 / 5" }} role="img" aria-label={`Sapin des boules : ${reste} boules restantes sur ${stock.A.total + stock.B.total + stock.C.total}`} />
       <div className="relative mt-1 flex items-center justify-center gap-4 text-xs">
         {["A", "B", "C"].map((l) => (
           <span key={l} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COL[l] }} />{stock[l].reste} {{ A: "rouges", B: "argent", C: "or" }[l]}</span>
         ))}
       </div>
-      <div className="relative mt-1 text-center font-serif text-[12px] italic text-[#f4ead8]/60">{reste} boules encore cachées sur 160 · chaque lumière éteinte est une boule déjà tirée</div>
+      <div className="relative mt-1 text-center font-serif text-[12px] italic text-[#f4ead8]/60">{reste} boules encore cachées sur {stock.A.total + stock.B.total + stock.C.total} · chaque lumière éteinte est une boule déjà tirée</div>
     </div>
   );
 }
@@ -14392,7 +14418,9 @@ function NoelTab({ vendeursList, showToast, onClose }) {
   const [fListe, setFListe] = useState("");
   const [q, setQ] = useState("");
   const [celebrate, setCelebrate] = useState(null);
-  const stock = useMemo(() => noelStock(d.ventes), [d.ventes]);
+  const repart = useMemo(() => noelRepartition(d.vehicules), [d.vehicules]);
+  const stock = useMemo(() => noelStock(d.ventes, repart), [d.ventes, repart]);
+  const vehDispo = useMemo(() => { const n = { A: 0, B: 0, C: 0 }; d.vehicules.forEach((v) => { if (n[v.liste] != null && !(v.infos && v.infos.reserve_le)) n[v.liste]++; }); return n; }, [d.vehicules]);
   const primes = useMemo(() => noelPrimes(d.ventes), [d.ventes]);
   const vendeurNames = useMemo(() => {
     const set = new Set((vendeursList || []).filter((v) => !["Secrétariat", "Préparateur", "Marketing"].includes(v.role)).map((v) => v.nom));
@@ -14436,7 +14464,7 @@ function NoelTab({ vendeursList, showToast, onClose }) {
           </div>
           <div className="flex items-center gap-5 text-center">
             <div><div className="font-serif text-xl">{actives.length}</div><div className="text-[11px] text-[#f4ead8]/60">ventes</div></div>
-            <div><div className="font-serif text-xl">{tires}<span className="text-xs font-normal text-[#f4ead8]/60">/160</span></div><div className="text-[11px] text-[#f4ead8]/60">boules tirées</div></div>
+            <div><div className="font-serif text-xl">{tires}<span className="text-xs font-normal text-[#f4ead8]/60">/{stock.A.total + stock.B.total + stock.C.total}</span></div><div className="text-[11px] text-[#f4ead8]/60">boules tirées</div></div>
             <div><div className="font-serif text-xl">{noelEuro(brut)}</div><div className="text-[11px] text-[#f4ead8]/60">primes brutes</div></div>
           </div>
         </div>
@@ -14455,7 +14483,7 @@ function NoelTab({ vendeursList, showToast, onClose }) {
       </div>
       {rules && (
         <div className={`space-y-1.5 rounded-xl border p-4 text-sm ${s.card} ${s.muted}`}>
-          <div><b className={s.title}>Principe :</b> chaque vente VN, VD ou VO du 1er au 31 décembre fait gagner une boule (5 à 180 €). 160 boules : 80 rouges (5-20 €), 50 argent (30-50 €), 30 or (60-180 €).</div>
+          <div><b className={s.title}>Principe :</b> chaque vente VN, VD ou VO du 1er au 31 décembre fait gagner une boule (5 à 180 €). 160 boules réparties entre rouges (5-20 €), argent (30-50 €) et or (60-180 €) au prorata des véhicules disponibles de chaque couleur dans la liste.</div>
           <div><b className={s.title}>Objectifs :</b> VN financement 45 % · OneCare 20 % · mise à la route 65 %. VO financement 25 % · OneCare 30 % · mise à la route 55 %. Objectif manqué : −25 % (financement), −25 % (OneCare), −10 % (mise à la route).</div>
           <div><b className={s.title}>Dossier complet à la livraison</b> sinon la prime est annulée. <b className={s.title}>La boule s'autodétruit</b> en cas de dépassement d'opération (VN/VD) ou de remise supérieure à la mise à disposition complète (VO).</div>
           <div className={`text-xs ${s.sub}`}>Hypothèses de l'outil : 1 vente = 1 boule ; les VD comptent avec les VN ; abattements additionnés ; une vente annulée garde sa boule tirée (stock) mais ne compte pas pour les primes.</div>
@@ -14496,13 +14524,14 @@ function NoelTab({ vendeursList, showToast, onClose }) {
 
       {view === "boules" && (
         <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           <NoelSapin stock={stock} />
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="space-y-3">
             {["A", "B", "C"].map((l) => {
               const st = stock[l];
               return (
                 <div key={l} className={`rounded-xl border p-3 ${s.card}`}>
-                  <div className="mb-2 flex items-center justify-between"><NoelListeChip liste={l} /><span className={`text-xs ${s.sub}`}>{st.reste} restantes sur {st.total}</span></div>
+                  <div className="mb-2 flex items-center justify-between"><NoelListeChip liste={l} /><span className={`text-xs ${s.sub}`}><b className={s.title}>{st.reste}</b> restantes sur {st.total} · {vehDispo[l]} véhicule{vehDispo[l] > 1 ? "s" : ""} en liste</span></div>
                   <div className={`mb-3 h-1.5 overflow-hidden rounded-full bg-[#c9a86a]/10`}><div className={`h-full ${NOEL_CHIP[l].bar}`} style={{ width: `${(st.tires / st.total) * 100}%` }} /></div>
                   <div className="space-y-1">
                     {st.paliers.map((p) => (
@@ -14516,6 +14545,8 @@ function NoelTab({ vendeursList, showToast, onClose }) {
                 </div>
               );
             })}
+            <div className={`px-1 text-xs italic ${s.sub}`}>Répartition recalculée d'après les véhicules disponibles (hors réservés) : {repart.A} rouges, {repart.B} argent, {repart.C} or.</div>
+          </div>
           </div>
         </div>
       )}
