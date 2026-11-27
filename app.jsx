@@ -14114,28 +14114,132 @@ function NoelSnow({ count = 40 }) {
   return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />;
 }
 
-// Le sapin : chaque point est une boule de l'opération. Éteinte = déjà tirée.
+// Le sapin : chaque lumière est une boule de l'opération (160). Éteinte = déjà tirée. Il tourne tout seul, comme sur la page de fête.
 function NoelSapin({ stock }) {
+  const ref = useRef(null);
+  const stockRef = useRef(stock);
+  stockRef.current = stock;
   const reste = stock.A.reste + stock.B.reste + stock.C.reste;
-  const COL = { A: "#e23b4b", B: "#d5dde9", C: "#ffc24d" };
+  const COL = { A: "#ff4d5e", B: "#dbe4f2", C: "#ffc24d" };
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return undefined;
+    const ctx = cv.getContext("2d");
+    const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const mkSprite = (c, size) => {
+      const s = document.createElement("canvas"); s.width = s.height = size;
+      const g = s.getContext("2d"), h = size / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
+      gr.addColorStop(0, "#fff"); gr.addColorStop(0.18, c); gr.addColorStop(0.5, c + "55"); gr.addColorStop(1, c + "00");
+      g.fillStyle = gr; g.fillRect(0, 0, size, size);
+      return s;
+    };
+    const sprites = { A: mkSprite(COL.A, 48), B: mkSprite(COL.B, 48), C: mkSprite(COL.C, 64) };
+    const gold = mkSprite("#ffd36b", 96);
+    const RB = 0.66;
+    const rad = (t) => Math.max(0.015, RB * (1 - t) * (0.8 + 0.2 * Math.cos(t * Math.PI * 8)));
+    const items = [];
+    const push = (it) => { it.sx = 0; it.sy = 0; it.sz = 0; it.sf = 1; items.push(it); };
+    const nFol = window.innerWidth < 600 ? 700 : 1000;
+    for (let i = 0; i < nFol; i++) {
+      const t = 1 - Math.sqrt(Math.random()), a = Math.random() * 6.2832, r = rad(t) * (0.4 + 0.6 * Math.random());
+      push({ k: 0, x: Math.cos(a) * r, y: -0.75 + t * 1.5, z: Math.sin(a) * r, g: i % 3, s: 1.1 + Math.random() * 1.8 });
+    }
+    NOEL_SAPIN.forEach((p, i) => {
+      const t = 1 - Math.sqrt((i + 0.5) / 160), a = i * 2.39996, r = rad(t) * 1.0 + 0.012;
+      push({ k: 1, x: Math.cos(a) * r, y: -0.75 + t * 1.5, z: Math.sin(a) * r, liste: p.liste, ord: p.ord, ph: Math.random() * 6.28 });
+    });
+    const GREENS = [[31, 200, 135], [18, 150, 105], [110, 235, 175]];
+    const shades = GREENS.map((c) => Array.from({ length: 6 }, (_, b) => { const m = 0.2 + 0.8 * b / 5; return `rgb(${Math.round(c[0] * m)},${Math.round(c[1] * m)},${Math.round(c[2] * m)})`; }));
+    let w = 0, h = 0, u = 1, dpr = 1, theta = 0.4, tNow = 0, last = 0, raf = 0, alive = true;
+    const PITCH = 0.2, cosP = Math.cos(PITCH), sinP = Math.sin(PITCH), CAM = 3.4;
+    const size = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = cv.clientWidth; h = cv.clientHeight;
+      if (!w || !h) return;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      u = w / 320;
+    };
+    const draw = () => {
+      if (!w) return;
+      const st = stockRef.current;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const S = h * 0.4, mx = w / 2, my = h * 0.54, c = Math.cos(theta), sn = Math.sin(theta);
+      for (const it of items) {
+        const x1 = it.x * c - it.z * sn, z1 = it.x * sn + it.z * c;
+        const y1 = it.y * cosP - z1 * sinP, z2 = it.y * sinP + z1 * cosP;
+        const f = CAM / (CAM - z2);
+        it.sx = mx + x1 * f * S; it.sy = my - y1 * f * S; it.sz = z2; it.sf = f;
+      }
+      items.sort((p, q) => p.sz - q.sz);
+      const base = my + 0.75 * S * 0.98;
+      ctx.save(); ctx.translate(mx, base + 8 * u); ctx.scale(1, 0.16);
+      const fl = ctx.createRadialGradient(0, 0, 0, 0, 0, 140 * u);
+      fl.addColorStop(0, "rgba(159,208,255,.4)"); fl.addColorStop(1, "rgba(159,208,255,0)");
+      ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(0, 0, 140 * u, 0, 6.2832); ctx.fill(); ctx.restore();
+      ctx.fillStyle = "#8a5a35"; ctx.fillRect(mx - 8 * u, base - 20 * u, 16 * u, 24 * u);
+      for (const it of items) {
+        let depth = (it.sz + 0.9) / 1.8; depth = depth < 0 ? 0 : depth > 1 ? 1 : depth;
+        if (it.k === 0) {
+          ctx.fillStyle = shades[it.g][Math.min(5, (depth * 6) | 0)];
+          const px = it.s * it.sf * u;
+          ctx.fillRect(it.sx - px / 2, it.sy - px / 2, px, px);
+        } else if (it.ord < st[it.liste].tires) {
+          ctx.globalAlpha = 0.25 + 0.25 * depth;
+          ctx.fillStyle = "#35527f";
+          ctx.beginPath(); ctx.arc(it.sx, it.sy, 2 * it.sf * u, 0, 6.2832); ctx.fill();
+          ctx.globalAlpha = 1;
+        } else {
+          const tw = 0.7 + 0.3 * Math.sin(tNow * (it.liste === "C" ? 4 : 2.2) + it.ph);
+          const sz = (it.liste === "C" ? 22 : 15) * tw * it.sf * u;
+          ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * depth);
+          ctx.drawImage(sprites[it.liste], it.sx - sz / 2, it.sy - sz / 2, sz, sz);
+          ctx.fillStyle = COL[it.liste];
+          ctx.beginPath(); ctx.arc(it.sx, it.sy, 3 * it.sf * u, 0, 6.2832); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+      const ty = my - 0.79 * cosP * (CAM / (CAM - 0.79 * sinP)) * S;
+      const hs = 90 * u * (1 + 0.08 * Math.sin(tNow * 3));
+      ctx.drawImage(gold, mx - hs / 2, ty - hs / 2, hs, hs);
+      ctx.save(); ctx.translate(mx, ty); ctx.rotate(tNow * 0.4);
+      ctx.strokeStyle = "rgba(255,228,154,.7)"; ctx.lineCap = "round";
+      for (let q = 0; q < 12; q++) {
+        const an = q * Math.PI / 6, r0 = 15 * u, r1 = (q % 2 ? 23 : 32) * u;
+        ctx.lineWidth = (q % 2 ? 1 : 1.6) * u; ctx.beginPath();
+        ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); ctx.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.save(); ctx.translate(mx, ty); ctx.fillStyle = "#ffe9a0"; ctx.shadowColor = "#ffd36b"; ctx.shadowBlur = 12 * u;
+      const R = 16 * u, r2 = 3 * u;
+      ctx.beginPath(); ctx.moveTo(0, -R); ctx.quadraticCurveTo(r2, -r2, R, 0); ctx.quadraticCurveTo(r2, r2, 0, R); ctx.quadraticCurveTo(-r2, r2, -R, 0); ctx.quadraticCurveTo(-r2, -r2, 0, -R); ctx.fill();
+      ctx.restore();
+    };
+    const tick = (ts) => {
+      if (!alive) return;
+      raf = requestAnimationFrame(tick);
+      if (document.hidden) { last = ts; return; }
+      const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+      theta += 0.3 * dt; tNow += dt;
+      draw();
+    };
+    size();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { size(); if (reduce) draw(); }) : null;
+    if (ro) ro.observe(cv);
+    let iv = 0;
+    if (reduce) { draw(); iv = setInterval(draw, 1000); } else raf = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(raf); clearInterval(iv); if (ro) ro.disconnect(); };
+  }, []);
   return (
     <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-indigo-900/60 p-3 text-white" style={NOEL_NUIT}>
       <NoelSnow count={28} />
-      <svg viewBox="0 0 240 290" className="relative mx-auto block w-full max-w-[300px]" role="img" aria-label={`Sapin des boules : ${reste} boules restantes sur 160`}>
-        <path d="M120 44 L22 262 Q120 276 218 262 Z" fill="#0f5a3b" opacity=".9" />
-        <rect x="106" y="262" width="28" height="22" rx="3" fill="#6b4328" />
-        <path d="M120 6 l5.5 15 16 .7-12.6 10 4.4 15.5L120 38l-13.3 9.200 4.4-15.500-12.600-10 16-.7z" fill="#ffd36b" stroke="#fff3c4" strokeWidth="1.5" strokeLinejoin="round" />
-        {NOEL_SAPIN.map((p, i) => {
-          const tiree = p.ord < stock[p.liste].tires;
-          return <circle key={i} cx={p.x} cy={p.y} r={4.3} fill={tiree ? "#1e3a5f" : COL[p.liste]} opacity={tiree ? 0.45 : 1} className={!tiree && p.liste === "C" ? "noel-gold" : ""} />;
-        })}
-      </svg>
+      <canvas ref={ref} className="relative mx-auto block w-full max-w-[340px]" style={{ aspectRatio: "4 / 5" }} role="img" aria-label={`Sapin des boules : ${reste} boules restantes sur 160`} />
       <div className="relative mt-1 flex items-center justify-center gap-4 text-xs">
         {["A", "B", "C"].map((l) => (
           <span key={l} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COL[l] }} />{stock[l].reste} {{ A: "rouges", B: "argent", C: "or" }[l]}</span>
         ))}
       </div>
-      <div className="relative mt-1 text-center text-[11px] text-white/60">{reste} boules encore cachées sur 160 · les points éteints sont déjà tirés</div>
+      <div className="relative mt-1 text-center text-[11px] text-white/60">{reste} boules encore cachées sur 160 · chaque lumière éteinte est une boule déjà tirée</div>
     </div>
   );
 }
