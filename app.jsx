@@ -1146,7 +1146,7 @@ function FiltersPopover({ dark, filters, setFilters, sitesList, typeVentes, vend
 
   function chipCls(active) {
     return `rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-      active ? "bg-blue-700 text-white" : dark ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+      active ? "bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
     }`;
   }
   function toggleTypeVente(code) {
@@ -1285,6 +1285,74 @@ function VehicleKpiStrip({ dark, stats, onGo }) {
         );
       })}
     </section>
+  );
+}
+
+// Tableau de bord : une grande carte sombre + trois chiffres, puis stock par ancienneté et répartition par site.
+function DashboardHero({ dark, stats, vehicles, onGo }) {
+  const pct = (n) => (stats.total ? Math.round((n / stats.total) * 100) : 0);
+  const panel = dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white";
+  const ink = dark ? "text-zinc-50" : "text-stone-900";
+  const mut = dark ? "text-zinc-400" : "text-stone-500";
+  const kpis = [
+    { label: "Disponibles", value: stats.disponibles, foot: `${pct(stats.disponibles)} % du parc`, go: { statut: "disponible" } },
+    { label: "Réservés", value: stats.reserves, foot: `${pct(stats.reserves)} % du parc`, go: { statut: "reserve" } },
+    { label: "Vendus", value: stats.vendus, foot: `${pct(stats.vendus)} % du parc`, go: { statut: "vendu" } },
+  ];
+  const stock = vehicles.filter((v) => v.inStock && v.joursStock != null);
+  const tranches = [["0 – 30 jours", 0, 30], ["31 – 60 jours", 31, 60], ["61 – 90 jours", 61, 90], ["91 – 180 jours", 91, 180], ["Plus de 180 jours", 181, 1e9]].map(([label, a, b], i) => ({ label, n: stock.filter((v) => v.joursStock >= a && v.joursStock <= b).length, tone: i < 3 ? "ink" : i === 3 ? "amber" : "red" }));
+  const maxT = Math.max(1, ...tranches.map((t) => t.n));
+  const old = tranches[3].n + tranches[4].n;
+  const toneBg = { ink: dark ? "#6AA3FF" : "#0B0E13", amber: "#E39A12", red: "#D8343A" };
+  const sites = [...stats.byConcession].sort((a, b) => b.count - a.count).slice(0, 7);
+  const maxS = Math.max(1, ...sites.map((x) => x.count));
+  return (
+    <div className="space-y-4">
+      <section aria-label="Chiffres clés" className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+        <button type="button" onClick={() => onGo({ statut: "all" })} className="flex min-h-[170px] flex-col justify-between rounded-xl bg-[#0B0E13] p-6 text-left text-white lg:min-h-[190px] lg:px-7 lg:py-[26px]">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8A93A3]">Parc total</span>
+          <span>
+            <span className="font-display block text-[64px] font-extrabold leading-[0.95] tabular-nums text-[#6AA3FF] lg:text-[88px]" style={{ fontStretch: "115%", letterSpacing: "-0.04em" }}>{stats.total}</span>
+            <span className="mt-3 block text-sm text-[#B6BECC]">{stats.arrivees} arrivé{stats.arrivees > 1 ? "s" : ""} depuis 3 jours · âge moyen {stats.avgJoursStock} j</span>
+          </span>
+        </button>
+        {kpis.map((k) => (
+          <button key={k.label} type="button" onClick={() => onGo(k.go)} className={`flex min-h-[130px] flex-col justify-between rounded-xl border p-5 text-left transition-colors lg:min-h-[190px] lg:px-6 lg:py-6 ${panel} ${dark ? "hover:border-zinc-600" : "hover:border-stone-400"}`}>
+            <span className={`text-[11px] font-semibold uppercase tracking-widest ${mut}`}>{k.label}</span>
+            <span>
+              <span className={`font-display block text-[40px] font-bold leading-none tabular-nums lg:text-[52px] ${ink}`} style={{ fontStretch: "112%", letterSpacing: "-0.035em" }}>{k.value}</span>
+              <span className={`mt-3 block text-[13px] font-medium ${mut}`}>{k.foot}</span>
+            </span>
+          </button>
+        ))}
+      </section>
+      <section className="flex flex-wrap gap-4">
+        <div className={`min-w-0 flex-[1_1_380px] rounded-xl border px-6 pb-5 pt-6 ${panel}`}>
+          <h2 className={`mb-5 text-[13px] font-bold uppercase tracking-[0.12em] ${ink}`}>Stock par ancienneté</h2>
+          <div className="flex flex-col gap-4">
+            {tranches.map((t) => (
+              <div key={t.label}>
+                <div className="mb-[7px] flex justify-between text-[13.5px]"><span className={`font-medium ${ink}`}>{t.label}</span><span className={`font-mono tabular-nums ${ink}`}>{t.n}</span></div>
+                <div aria-hidden="true" className={`h-2.5 overflow-hidden rounded-[5px] ${dark ? "bg-zinc-800" : "bg-[#ECEEEA]"}`}><div className="h-full rounded-[5px]" style={{ width: `${(t.n / maxT) * 100}%`, background: toneBg[t.tone] }} /></div>
+              </div>
+            ))}
+          </div>
+          <div className={`mt-5 border-t pt-4 text-[13px] ${dark ? "border-zinc-800 text-zinc-300" : "border-[#ECEEEA] text-stone-600"}`}>{old} véhicule{old > 1 ? "s" : ""} de plus de 90 jours {old > 1 ? "sont" : "est"} à challenger.</div>
+        </div>
+        <div className={`min-w-0 flex-[1_1_380px] rounded-xl border px-6 py-6 ${panel}`}>
+          <h2 className={`mb-[18px] text-[13px] font-bold uppercase tracking-[0.12em] ${ink}`}>Parc par site</h2>
+          <div className="flex flex-col gap-3.5">
+            {sites.map((x) => (
+              <div key={x.name} className="grid grid-cols-[110px_minmax(0,1fr)_40px] items-center gap-3.5">
+                <span className={`truncate text-sm font-medium ${ink}`}>{x.name || "—"}</span>
+                <span aria-hidden="true" className={`block h-3 overflow-hidden rounded-[3px] ${dark ? "bg-zinc-800" : "bg-[#ECEEEA]"}`}><span className="block h-full rounded-[3px] bg-blue-700" style={{ width: `${(x.count / maxS) * 100}%` }} /></span>
+                <span className={`text-right font-mono text-[13px] tabular-nums ${ink}`}>{x.count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -2003,7 +2071,7 @@ function ExpandedDetail({ v, dark, onClose, onSave, vendorName, vendeursList, si
             </div>
             <textarea className={inputCls} rows={3} placeholder="Commentaire libre" value={form.commentaire} onChange={(e) => setForm((f) => ({ ...f, commentaire: e.target.value }))} />
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button onClick={save} disabled={!form.client?.trim()} className="pl-interactive flex-1 rounded-lg bg-blue-700 px-3 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-500 disabled:opacity-40">Enregistrer</button>
+              <button onClick={save} disabled={!form.client?.trim()} className="pl-interactive flex-1 rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-stone-800 disabled:opacity-40">Enregistrer</button>
               {v.reservation?.statut && v.reservation.statut !== "Réservation annulée" && (
                 <button onClick={cancelReservation} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-300 text-stone-700 hover:bg-stone-100"}`}>Annuler</button>
               )}
@@ -2037,7 +2105,7 @@ function ExpandedDetail({ v, dark, onClose, onSave, vendorName, vendeursList, si
                 placeholder="Ex. Livraison prévue Août, Mécanique OK, véhicule abîmé…"
                 className={`h-9 min-w-[160px] flex-1 rounded-lg border px-3 text-sm outline-none focus:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 text-zinc-200 focus:ring-blue-700/30" : "bg-white border-stone-200 text-stone-700 focus:ring-blue-700/20"}`}
               />
-              <button onClick={submitComment} disabled={!commentText.trim()} className="pl-interactive h-9 rounded-lg bg-blue-700 px-3.5 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-40">
+              <button onClick={submitComment} disabled={!commentText.trim()} className="pl-interactive h-9 rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3.5 text-sm font-bold text-white transition-colors hover:bg-stone-800 disabled:opacity-40">
                 Ajouter
               </button>
             </div>
@@ -2145,63 +2213,57 @@ function Modal({ dark, title, onClose, children, size }) {
   );
 }
 
-function LogisticsGroup({ dark, title, icon: Icon, iconColor, vehicles, emptyLabel, renderExtra, onOpen }) {
+// Colonne de type « tableau » : titre + compteur, puis une carte par véhicule.
+function LogisticsGroup({ dark, title, vehicles, emptyLabel, renderExtra, onOpen }) {
   return (
-    <div className={`overflow-hidden rounded-2xl border ${dark ? "border-zinc-800" : "border-stone-200"}`}>
-      <div className={`flex items-center gap-2 border-b px-4 py-3 ${dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-stone-100"}`}>
-        <Icon size={15} className={iconColor} />
-        <span className={`text-sm font-bold ${dark ? "text-zinc-100" : "text-stone-800"}`}>{title}</span>
-        <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold ${dark ? "bg-zinc-800 text-zinc-300" : "bg-white text-stone-600"}`}>{vehicles.length}</span>
+    <section aria-label={title} className={`rounded-xl p-2.5 ${dark ? "bg-zinc-900/60 ring-1 ring-zinc-800" : "bg-[#E9EBE7]"}`}>
+      <div className="flex items-center justify-between px-1.5 pb-3 pt-0.5">
+        <span className={`text-xs font-bold uppercase tracking-widest ${dark ? "text-zinc-100" : "text-stone-900"}`}>{title}</span>
+        <span className={`rounded px-[7px] py-px font-mono text-xs ${dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white"}`}>{vehicles.length}</span>
       </div>
       {vehicles.length === 0 ? (
-        <div className={`p-6 text-center text-sm ${dark ? "text-zinc-600" : "text-stone-400"}`}>{emptyLabel}</div>
+        <div className={`rounded-[9px] border border-dashed p-6 text-center text-sm ${dark ? "border-zinc-700 text-zinc-500" : "border-stone-300 text-stone-500"}`}>{emptyLabel}</div>
       ) : (
-        <ul className={`max-h-[440px] divide-y overflow-auto ${dark ? "divide-zinc-800" : "divide-stone-200"}`}>
+        <ul className="flex max-h-[640px] flex-col gap-2 overflow-auto">
           {vehicles.map((v) => (
-            <li
-              key={v.orderNumber}
-              onClick={() => onOpen(v)}
-              className={`flex cursor-pointer flex-wrap items-start gap-2.5 px-4 py-3 transition-colors ${dark ? "hover:bg-zinc-900/70" : "hover:bg-blue-50/40"}`}
-            >
-              <div className="mt-0.5"><VehicleTypeIcon vu={v.vu} dark={dark} size="sm" /></div>
-              <div className="min-w-[140px] flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className={`truncate text-sm font-semibold ${dark ? "text-zinc-100" : "text-stone-900"}`}>{displayModel(v)}</span>
-                  {(v.energy === "Électrique" || v.energy === "Hybride rechargeable") && (
-                    <Zap
-                      size={13}
-                      className={`shrink-0 ${v.energy === "Électrique" ? (dark ? "text-sky-400" : "text-sky-600") : (dark ? "text-violet-400" : "text-violet-600")}`}
-                      aria-label={v.energy}
-                    >
-                      <title>{v.energy}</title>
-                    </Zap>
-                  )}
-                  {v.siteLocation && (
-                    <span className={`shrink-0 truncate rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${dark ? "bg-sky-500/15 text-sky-300" : "bg-sky-50 text-sky-700"}`}>
-                      {v.siteLocation}
-                    </span>
-                  )}
-                  {v.comments.length > 0 && (
-                    <span title={`${v.comments.length} commentaire${v.comments.length > 1 ? "s" : ""}`} className={`flex shrink-0 items-center gap-0.5 text-[10px] font-semibold ${dark ? "text-zinc-500" : "text-stone-400"}`}>
-                      <MessageSquare size={11} />{v.comments.length}
-                    </span>
-                  )}
-                </div>
-                <div className={`truncate text-xs ${dark ? "text-zinc-500" : "text-stone-400"}`}>
-                  {v.orderNumber}{clientLine(v) ? ` - ${clientLine(v)}` : v.vin ? ` - ${v.vin}` : ""}
-                </div>
+            <li key={v.orderNumber}>
+              <button
+                type="button"
+                onClick={() => onOpen(v)}
+                className={`block w-full rounded-[9px] border px-3.5 py-3 text-left transition-colors ${dark ? "border-zinc-800 bg-zinc-900 hover:border-zinc-600" : "border-stone-200 bg-white hover:border-stone-400"}`}
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className={`truncate text-[15px] font-bold tracking-tight ${dark ? "text-zinc-100" : "text-stone-900"}`}>{displayModel(v)}</span>
+                    {(v.energy === "Électrique" || v.energy === "Hybride rechargeable") && (
+                      <Zap size={13} className={`shrink-0 ${dark ? "text-zinc-400" : "text-stone-500"}`} aria-label={v.energy}><title>{v.energy}</title></Zap>
+                    )}
+                  </span>
+                  {v.siteLocation && <span className={`shrink-0 truncate font-mono text-[11.5px] ${dark ? "text-zinc-400" : "text-stone-500"}`}>{v.siteLocation}</span>}
+                </span>
+                <span className={`mt-0.5 block truncate text-[12.5px] ${dark ? "text-zinc-400" : "text-stone-500"}`}>
+                  {clientLine(v) || (v.vin ? v.vin : "—")}
+                </span>
                 {v.vendu && (
-                  <div className={`flex items-center gap-1 truncate text-xs font-medium ${dark ? "text-violet-300" : "text-violet-700"}`}>
-                    <User size={10} className="shrink-0" /> <span className="truncate">{venduLabel(v)}</span>
-                  </div>
+                  <span className={`mt-1 flex items-center gap-1 truncate text-xs font-semibold ${dark ? "text-blue-300" : "text-blue-800"}`}>
+                    <User size={11} className="shrink-0" /><span className="truncate">{venduLabel(v)}</span>
+                  </span>
                 )}
-              </div>
-              {renderExtra(v)}
+                <span className="mt-2.5 flex items-center justify-between gap-2">
+                  <span className={`flex min-w-0 items-center gap-2 font-mono text-[11.5px] ${dark ? "text-zinc-400" : "text-stone-600"}`}>
+                    <span className="truncate">{v.orderNumber}</span>
+                    {v.comments.length > 0 && (
+                      <span title={`${v.comments.length} commentaire${v.comments.length > 1 ? "s" : ""}`} className="flex shrink-0 items-center gap-0.5"><MessageSquare size={11} />{v.comments.length}</span>
+                    )}
+                  </span>
+                  {renderExtra(v)}
+                </span>
+              </button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -2299,7 +2361,7 @@ function DocumentsTab({ dark, folderUrl, canConfigure, onOpenSettings }) {
         />
       )}
       {canConfigure && !embedUrl && (
-        <button onClick={onOpenSettings} className="pl-interactive rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500">
+        <button onClick={onOpenSettings} className="pl-interactive rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-stone-800">
           Configurer maintenant
         </button>
       )}
@@ -2490,7 +2552,7 @@ function ConvoyageTab({ dark, vehicles, convoyages, sitesList, vendorName, onCre
           {statutIdx < CONVOYAGE_STATUTS.length - 1 && (
             <button
               onClick={() => onUpdateConvoyageStatut(c.id, CONVOYAGE_STATUTS[statutIdx + 1])}
-              className="pl-interactive rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-blue-500"
+              className="pl-interactive rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-stone-800"
             >
               Marquer "{CONVOYAGE_STATUTS[statutIdx + 1]}"
             </button>
@@ -2593,7 +2655,7 @@ function ConvoyageTab({ dark, vehicles, convoyages, sitesList, vendorName, onCre
         <button
           onClick={submit}
           disabled={!formOrder || !siteDepart || !siteArrivee || siteDepart === siteArrivee || !dateSouhaitee || dateTooSoon}
-          className="pl-interactive rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-40"
+          className="pl-interactive rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-stone-800 disabled:opacity-40"
         >
           Demander le convoyage
         </button>
@@ -2689,36 +2751,54 @@ function LogisticsTab({ dark, vehicles, vendeursList, sitesList, onOpenVehicle, 
   const inputCls = `h-9 rounded-lg border px-3 text-sm outline-none transition-shadow focus:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 text-zinc-200 focus:ring-blue-700/30" : "bg-white border-stone-200 text-stone-700 focus:ring-blue-700/20"}`;
   function chipCls(active) {
     return `rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-      active ? "bg-blue-700 text-white" : dark ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+      active ? "bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
     }`;
   }
 
+  const nowMs = Date.now();
+  const lateDays = (v) => (v.estRange?.end ? Math.floor((nowMs - v.estRange.end.getTime()) / 86400000) : 0);
+  const enRetard = enTransit.filter((v) => lateDays(v) > 5).length;
+  const avgStock = enStock.length ? Math.round(enStock.reduce((t, v) => t + (v.joursStock ?? 0), 0) / enStock.length) : 0;
+  const mono = `font-mono text-[11.5px] ${dark ? "text-zinc-300" : "text-stone-600"}`;
+  const warnCls = dark ? "rounded px-1.5 py-px font-mono text-[11.5px] font-semibold bg-amber-500/15 text-amber-300" : "rounded px-1.5 py-px font-mono text-[11.5px] font-semibold bg-[#FBF0D9] text-[#7A4F00]";
+  const lateCls = dark ? "rounded px-1.5 py-px font-mono text-[11.5px] font-semibold bg-red-500/15 text-red-300" : "rounded px-1.5 py-px font-mono text-[11.5px] font-semibold bg-[#FBE4E5] text-[#A3191F]";
+  const kpis = [
+    { label: "En stock", value: enStock.length, foot: `âge moyen ${avgStock} j`, ink: dark ? "text-zinc-50" : "text-stone-900" },
+    { label: "En transit", value: enTransit.length, foot: "commandés, pas encore arrivés", ink: dark ? "text-zinc-50" : "text-stone-900" },
+    { label: "En retard", value: enRetard, foot: "plus de 5 jours sur la date prévue", ink: dark ? "text-amber-300" : "text-[#8A5A00]" },
+    { label: "Non sérialisés", value: nonSerialises.length, foot: "sans VIN, en attente d'usine", ink: dark ? "text-zinc-50" : "text-stone-900" },
+  ];
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-4">
-        <KPICard dark={dark} label="En stock" value={enStock.length} />
-        <KPICard dark={dark} label="En transit" value={enTransit.length} />
-        <KPICard dark={dark} label="Non sérialisés" value={nonSerialises.length} />
-      </div>
-      <div className={`flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 shadow-sm ${dark ? "bg-zinc-900/50 border-zinc-800" : "bg-white border-stone-200"}`}>
-        <div className={`flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-lg border px-3 ${dark ? "bg-zinc-950 border-zinc-800" : "bg-stone-50 border-stone-200"}`}>
-          <Search size={14} className={dark ? "text-zinc-500" : "text-stone-400"} />
+    <div className="space-y-5">
+      <section aria-label="Indicateurs" className={`grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border lg:grid-cols-4 ${dark ? "border-zinc-800 bg-zinc-800" : "border-stone-200 bg-stone-200"}`}>
+        {kpis.map((k) => (
+          <div key={k.label} className={`px-5 pb-4 pt-5 ${dark ? "bg-zinc-900" : "bg-white"}`}>
+            <div className={`text-[11px] font-semibold uppercase tracking-widest ${dark ? "text-zinc-400" : "text-stone-500"}`}>{k.label}</div>
+            <div className={`font-display mt-2.5 text-[34px] font-bold leading-none tabular-nums lg:text-[42px] ${k.ink}`} style={{ fontStretch: "110%", letterSpacing: "-0.03em" }}>{k.value}</div>
+            <div className={`mt-2 text-[12.5px] ${dark ? "text-zinc-400" : "text-stone-600"}`}>{k.foot}</div>
+          </div>
+        ))}
+      </section>
+      <div className={`flex flex-wrap items-center gap-2 rounded-[10px] border p-2.5 ${dark ? "bg-zinc-900 border-zinc-800" : "bg-white border-stone-200"}`}>
+        <div className={`flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded-lg border px-3 ${dark ? "bg-zinc-950 border-zinc-800" : "bg-stone-50 border-stone-200"}`}>
+          <Search size={15} className={dark ? "text-zinc-500" : "text-stone-500"} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Commande, VIN, modèle, type de vente…" className={`w-full bg-transparent text-sm outline-none ${dark ? "text-zinc-200 placeholder:text-zinc-600" : "text-stone-700 placeholder:text-stone-400"}`} />
         </div>
         {!simpleMode && (
           <>
-        <div className="flex items-center gap-1.5">
-          <button onClick={() => setContremarqueFilter("all")} className={chipCls(contremarqueFilter === "all")}>Tous</button>
-          <button onClick={() => setContremarqueFilter("oui")} className={chipCls(contremarqueFilter === "oui")}>Contremarqué</button>
-          <button onClick={() => setContremarqueFilter("non")} className={chipCls(contremarqueFilter === "non")}>Non contremarqué</button>
+        <div className={`flex items-center gap-0.5 rounded-lg p-[3px] ${dark ? "bg-zinc-800" : "bg-[#E6E8E4]"}`}>
+          {[["all", "Tous"], ["oui", "Contremarqué"], ["non", "Non contremarqué"]].map(([k, l]) => (
+            <button key={k} onClick={() => setContremarqueFilter(k)} className={`h-8 rounded-md px-3 text-[13px] ${contremarqueFilter === k ? (dark ? "bg-zinc-100 font-semibold text-zinc-950" : "bg-stone-950 font-semibold text-white") : dark ? "font-medium text-zinc-300 hover:text-white" : "font-medium text-stone-700 hover:text-stone-950"}`}>{l}</button>
+          ))}
         </div>
-        <select value={vendeurFilter} onChange={(e) => setVendeurFilter(e.target.value)} className={inputCls}>
+        <select value={vendeurFilter} onChange={(e) => setVendeurFilter(e.target.value)} className={`${inputCls} !h-10`}>
           <option value="all">Tous vendeurs</option>
           {[...vendeursList].sort((a, b) => a.nom.localeCompare(b.nom)).map((v) => (
             <option key={v.nom} value={v.nom}>{v.nom}</option>
           ))}
         </select>
-        <select value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} className={inputCls}>
+        <select value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} className={`${inputCls} !h-10`}>
           <option value="all">Tous sites</option>
           {sitesList.map((s) => (
             <option key={s} value={s}>{s}</option>
@@ -2727,50 +2807,47 @@ function LogisticsTab({ dark, vehicles, vendeursList, sitesList, onOpenVehicle, 
           </>
         )}
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-3.5 lg:grid-cols-3">
         <LogisticsGroup
           dark={dark}
           title="En stock"
-          icon={CheckCircle2}
-          iconColor={dark ? "text-emerald-400" : "text-emerald-600"}
           vehicles={enStock}
           emptyLabel="Aucun véhicule en stock."
           onOpen={(v) => setPopupOrder(v.orderNumber)}
           renderExtra={(v) => (
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <span className={`text-xs font-semibold tabular-nums ${dark ? "text-zinc-300" : "text-stone-600"}`}>{v.joursStock} j</span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className={(v.joursStock ?? 0) > 180 ? lateCls : (v.joursStock ?? 0) > 90 ? warnCls : mono}>{v.joursStock} j</span>
               <StatusBadge vehicle={v} dark={dark} />
-            </div>
+            </span>
           )}
         />
         <LogisticsGroup
           dark={dark}
           title="En transit"
-          icon={Truck}
-          iconColor={dark ? "text-sky-400" : "text-sky-600"}
           vehicles={enTransit}
           emptyLabel="Aucun véhicule en transit."
           onOpen={(v) => setPopupOrder(v.orderNumber)}
-          renderExtra={(v) => (
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <span className={`text-xs font-medium ${dark ? "text-zinc-300" : "text-stone-600"}`}>{fmtRange(v.estRange) || "Date inconnue"}</span>
-              <StatusBadge vehicle={v} dark={dark} />
-            </div>
-          )}
+          renderExtra={(v) => {
+            const late = lateDays(v);
+            return (
+              <span className="flex shrink-0 items-center gap-2">
+                <span className={late > 10 ? lateCls : late > 5 ? warnCls : mono}>{late > 5 ? `+${late} j` : fmtRange(v.estRange) || "Date inconnue"}</span>
+                <StatusBadge vehicle={v} dark={dark} />
+              </span>
+            );
+          }}
         />
         <LogisticsGroup
           dark={dark}
           title="Non sérialisés"
-          icon={Info}
-          iconColor={dark ? "text-indigo-400" : "text-indigo-600"}
           vehicles={nonSerialises}
           emptyLabel="Aucun véhicule non sérialisé."
           onOpen={(v) => setPopupOrder(v.orderNumber)}
           renderExtra={(v) => (
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <span className={`text-xs font-medium ${dark ? "text-zinc-300" : "text-stone-600"}`}>{v.typeVente || "—"}</span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className={mono}>{v.typeVente || "—"}</span>
               <StatusBadge vehicle={v} dark={dark} />
-            </div>
+            </span>
           )}
         />
       </div>
@@ -2836,7 +2913,7 @@ function DossierImportForm({ dark, onImport, existingMeta }) {
           Dernier import : {new Date(existingMeta.importedAt).toLocaleString("fr-FR")} · {existingMeta.count} dossiers
         </div>
       )}
-      <button onClick={submit} disabled={!rows || busy} className="pl-interactive mt-3 w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-40">
+      <button onClick={submit} disabled={!rows || busy} className="pl-interactive mt-3 w-full rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-stone-800 disabled:opacity-40">
         {busy ? "Import en cours…" : "Valider l'import"}
       </button>
     </div>
@@ -2902,7 +2979,7 @@ function ManualSaleRow({ dark, v, vendeursList, onAssign, initialVendeur, initia
         placeholder="Nom du client"
         className={`${inputCls} w-40`}
       />
-      <button onClick={confirm} disabled={!ready} className="pl-interactive flex h-9 items-center gap-1 rounded-lg bg-blue-700 px-3 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-40">
+      <button onClick={confirm} disabled={!ready} className="pl-interactive flex h-9 items-center gap-1 rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3 text-sm font-bold text-white transition-colors hover:bg-stone-800 disabled:opacity-40">
         OK
       </button>
       {isEdit && (
@@ -2991,66 +3068,166 @@ function AttributedManuallyPanel({ dark, vehicles, vendeursList, onAssign }) {
   );
 }
 
-function DossierList({ dark, dossiers, onExport }) {
+function dossierDaysSince(dateCmd) {
+  const m = String(dateCmd || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (!m) return null;
+  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 12);
+  return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
+}
+
+function DossierList({ dark, dossiers, onExport, onOpenVehicle }) {
   const [query, setQuery] = useState("");
   const [vendeurFilter, setVendeurFilter] = useState("all");
   const [localisationFilter, setLocalisationFilter] = useState("all");
+  const [statutFilter, setStatutFilter] = useState("all");
+  const [selKey, setSelKey] = useState(null);
+  const keyOf = (d) => d.numero || d.numeroUsine;
   const vendeurs = useMemo(() => [...new Set(dossiers.map((d) => d.vendeur).filter(Boolean))].sort(), [dossiers]);
   const localisations = useMemo(() => [...new Set(dossiers.map((d) => d.localisation).filter(Boolean))].sort(), [dossiers]);
+  const statuts = useMemo(() => {
+    const m = new Map();
+    dossiers.forEach((d) => { const k = d.statutLivraison || "—"; m.set(k, (m.get(k) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  }, [dossiers]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return dossiers.filter((d) => {
       if (vendeurFilter !== "all" && d.vendeur !== vendeurFilter) return false;
       if (localisationFilter !== "all" && d.localisation !== localisationFilter) return false;
+      if (statutFilter !== "all" && (d.statutLivraison || "—") !== statutFilter) return false;
       if (q) {
         const hay = `${d.vendeur} ${d.nom} ${d.prenom} ${d.societe} ${d.numeroUsine} ${d.modele}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [dossiers, query, vendeurFilter, localisationFilter]);
+  }, [dossiers, query, vendeurFilter, localisationFilter, statutFilter]);
   const unmatchedCount = dossiers.filter((d) => !d.vehicle).length;
+  const selected = filtered.find((d) => keyOf(d) === selKey) || filtered[0] || null;
   const inputCls = `h-9 rounded-lg border px-3 text-sm outline-none transition-shadow focus:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 text-zinc-200 focus:ring-blue-700/30" : "bg-white border-stone-200 text-stone-700 focus:ring-blue-700/20"}`;
+  const clientOf = (d) => d.societe || [d.prenom, d.nom].filter(Boolean).join(" ") || "—";
+  const kpis = [
+    ["Dossiers", dossiers.length, dark ? "text-zinc-50" : "text-stone-900"],
+    ["Rapprochés", dossiers.length - unmatchedCount, dark ? "text-emerald-300" : "text-[#0C6B47]"],
+    ["Non rapprochés", unmatchedCount, unmatchedCount ? (dark ? "text-red-300" : "text-[#A3191F]") : dark ? "text-zinc-50" : "text-stone-900"],
+    ["Vendeurs actifs", vendeurs.length, dark ? "text-zinc-50" : "text-stone-900"],
+  ];
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <KPICard dark={dark} label="Dossiers" value={dossiers.length} />
-        <KPICard dark={dark} label="Rapprochés" value={dossiers.length - unmatchedCount} />
-        <KPICard dark={dark} label="Non rapprochés" value={unmatchedCount} />
-        <KPICard dark={dark} label="Vendeurs actifs" value={vendeurs.length} />
-      </div>
-      <div className={`flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 shadow-sm ${dark ? "bg-zinc-900/50 border-zinc-800" : "bg-white border-stone-200"}`}>
-        <div className={`flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-lg border px-3 ${dark ? "bg-zinc-950 border-zinc-800" : "bg-stone-50 border-stone-200"}`}>
-          <Search size={14} className={dark ? "text-zinc-500" : "text-stone-400"} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Vendeur, client, N° usine, modèle…" className={`w-full bg-transparent text-sm outline-none ${dark ? "text-zinc-200 placeholder:text-zinc-600" : "text-stone-700 placeholder:text-stone-400"}`} />
+    <div className="space-y-5">
+      <section aria-label="Synthèse" className={`grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border lg:grid-cols-4 ${dark ? "border-zinc-800 bg-zinc-800" : "border-stone-200 bg-stone-200"}`}>
+        {kpis.map(([label, value, ink]) => (
+          <div key={label} className={`px-5 pb-4 pt-[18px] ${dark ? "bg-zinc-900" : "bg-white"}`}>
+            <div className={`text-[11px] font-semibold uppercase tracking-widest ${dark ? "text-zinc-400" : "text-stone-500"}`}>{label}</div>
+            <div className={`font-display mt-2 text-[34px] font-bold leading-none tabular-nums lg:text-[38px] ${ink}`} style={{ fontStretch: "110%", letterSpacing: "-0.03em" }}>{value}</div>
+          </div>
+        ))}
+      </section>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="Statut de livraison" className={`flex flex-wrap gap-0.5 rounded-[9px] p-[3px] ${dark ? "bg-zinc-800" : "bg-[#E6E8E4]"}`}>
+          {[["all", "Tous", dossiers.length], ...statuts.map(([k, n]) => [k, k, n])].map(([k, label, n]) => {
+            const on = statutFilter === k;
+            return (
+              <button key={k} type="button" onClick={() => setStatutFilter(k)} className={`flex h-[34px] items-center gap-2 rounded-[7px] px-3 text-[13px] ${on ? (dark ? "bg-zinc-100 font-semibold text-zinc-950" : "bg-stone-950 font-semibold text-white") : dark ? "font-medium text-zinc-300 hover:text-white" : "font-medium text-stone-700 hover:text-stone-950"}`}>
+                {label}<span className={`font-mono text-[11px] ${on ? (dark ? "text-blue-700" : "text-blue-400") : dark ? "text-zinc-500" : "text-stone-500"}`}>{n}</span>
+              </button>
+            );
+          })}
         </div>
-        <select className={inputCls} value={vendeurFilter} onChange={(e) => setVendeurFilter(e.target.value)}>
+        <div className="flex-1" />
+        <div className={`flex h-9 min-w-[160px] max-w-full flex-1 items-center sm:max-w-[260px] gap-2 rounded-lg border px-3 ${dark ? "bg-zinc-950 border-zinc-800" : "bg-white border-stone-200"}`}>
+          <Search size={14} className={dark ? "text-zinc-500" : "text-stone-500"} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Client, N° usine, modèle…" className={`w-full bg-transparent text-sm outline-none ${dark ? "text-zinc-200 placeholder:text-zinc-600" : "text-stone-700 placeholder:text-stone-400"}`} />
+        </div>
+        <select className={inputCls} value={vendeurFilter} onChange={(e) => setVendeurFilter(e.target.value)} aria-label="Vendeur">
           <option value="all">Tous vendeurs</option>
-          {vendeurs.map((v) => (
-            <option key={v} value={v}>{v}</option>
-          ))}
+          {vendeurs.map((v) => <option key={v} value={v}>{v}</option>)}
         </select>
-        <select className={inputCls} value={localisationFilter} onChange={(e) => setLocalisationFilter(e.target.value)}>
+        <select className={inputCls} value={localisationFilter} onChange={(e) => setLocalisationFilter(e.target.value)} aria-label="Site">
           <option value="all">Tous sites</option>
-          {localisations.map((l) => (
-            <option key={l} value={l}>{l}</option>
-          ))}
+          {localisations.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
-        <span className={`ml-auto text-xs ${dark ? "text-zinc-500" : "text-stone-400"}`}>{filtered.length} dossier{filtered.length > 1 ? "s" : ""}</span>
-        <button onClick={() => onExport(filtered)} className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition-colors ${dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-300 text-stone-700 hover:bg-stone-100"}`}>
+        <button onClick={() => onExport(filtered)} className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition-colors ${dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-200 bg-white text-stone-900 hover:bg-stone-50"}`}>
           <Download size={14} /> Exporter
         </button>
       </div>
-      <div className={`overflow-hidden rounded-2xl border shadow-sm ${dark ? "border-zinc-800" : "border-stone-200"}`}>
-        {filtered.length === 0 ? (
-          <div className={`p-10 text-center text-sm ${dark ? "text-zinc-500" : "text-stone-400"}`}>Aucun dossier ne correspond.</div>
-        ) : (
-          <ul className={`max-h-[560px] divide-y overflow-auto ${dark ? "divide-zinc-800" : "divide-stone-200"}`}>
-            {filtered.map((d) => (
-              <DossierRow key={d.numero || d.numeroUsine} dark={dark} d={d} />
-            ))}
-          </ul>
+
+      <div className="flex flex-wrap items-start gap-5">
+        <section aria-label="Liste des dossiers" className={`min-w-0 flex-[1_1_560px] overflow-hidden rounded-[10px] border ${dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white"}`}>
+          <div className={`hidden grid-cols-[minmax(150px,1.6fr)_minmax(150px,1.6fr)_minmax(90px,1fr)_minmax(150px,1.3fr)_60px] gap-x-4 border-b px-5 py-3 text-[11px] font-semibold uppercase tracking-widest md:grid ${dark ? "border-zinc-800 bg-zinc-950/50 text-zinc-400" : "border-stone-200 bg-[#F7F8F6] text-stone-500"}`}>
+            <span>Client</span><span>Véhicule</span><span>Vendeur</span><span>Statut</span><span className="text-right">Depuis</span>
+          </div>
+          {filtered.length === 0 ? (
+            <div className={`p-10 text-center text-sm ${dark ? "text-zinc-500" : "text-stone-500"}`}>Aucun dossier ne correspond.</div>
+          ) : (
+            <ul className="max-h-[640px] overflow-auto">
+              {filtered.map((d) => {
+                const matched = !!d.vehicle;
+                const sel = selected && keyOf(d) === keyOf(selected);
+                const jours = dossierDaysSince(d.dateCmd);
+                const stuck = jours != null && jours >= 30 && !/livr/i.test(d.statutLivraison || "");
+                return (
+                  <li key={keyOf(d)}>
+                    <button type="button" onClick={() => setSelKey(keyOf(d))} className={`grid w-full grid-cols-2 items-center gap-x-4 gap-y-1 border-b px-5 py-3.5 text-left md:grid-cols-[minmax(150px,1.6fr)_minmax(150px,1.6fr)_minmax(90px,1fr)_minmax(150px,1.3fr)_60px] ${dark ? "border-zinc-800" : "border-[#ECEEEA]"} ${sel ? (dark ? "bg-zinc-800/60 shadow-[inset_3px_0_0_#6AA3FF]" : "bg-[#F5F7FB] shadow-[inset_3px_0_0_#1F5FD6]") : !matched ? "shadow-[inset_3px_0_0_#D8343A]" : dark ? "hover:bg-zinc-800/40" : "hover:bg-stone-50"}`}>
+                      <span className="min-w-0">
+                        <span className={`block truncate text-[15px] font-semibold tracking-tight ${dark ? "text-zinc-100" : "text-stone-900"}`}>{clientOf(d)}</span>
+                        <span className={`mt-0.5 block truncate font-mono text-[11.5px] ${dark ? "text-zinc-500" : "text-stone-500"}`}>{d.numeroUsine || d.numero || "—"}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`block truncate text-sm font-medium ${dark ? "text-zinc-200" : "text-stone-800"}`}>{matched ? displayModelBase(d.vehicle) : d.modele || "—"}</span>
+                        <span className={`mt-0.5 block truncate text-[12.5px] ${dark ? "text-zinc-400" : "text-stone-500"}`}>{[d.localisation, d.categorie].filter(Boolean).join(" · ") || "—"}</span>
+                      </span>
+                      <span className={`truncate text-sm ${dark ? "text-zinc-300" : "text-stone-600"}`}>{d.vendeur || "—"}</span>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className={`inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-xs font-semibold ${dark ? "bg-zinc-800 text-zinc-200" : "bg-stone-100 text-stone-700"}`}>{d.statutLivraison || "—"}</span>
+                        {!matched && <span className={`inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] font-semibold ${dark ? "bg-red-500/15 text-red-300" : "bg-[#FBE4E5] text-[#A3191F]"}`}><AlertTriangle size={10} />Non rapproché</span>}
+                      </span>
+                      <span className={`text-right font-mono text-xs ${stuck ? (dark ? "font-semibold text-amber-300" : "font-semibold text-[#7A4F00]") : dark ? "text-zinc-400" : "text-stone-500"}`}>{jours != null ? `${jours} j` : d.dateCmd || "—"}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {selected && (
+          <aside aria-label="Détail du dossier" className={`min-w-0 max-w-full flex-[1_1_320px] overflow-hidden rounded-[10px] border lg:max-w-[420px] ${dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white"}`}>
+            <div className="bg-[#0B0E13] px-6 pb-5 pt-[22px] text-white">
+              <div className="font-mono text-[11.5px] tracking-[0.1em] text-[#8A93A3]">{selected.numero ? `DOSSIER ${selected.numero}` : "DOSSIER"}</div>
+              <div className="font-display mt-2.5 text-[26px] font-extrabold leading-[1.05] tracking-tight" style={{ fontStretch: "115%" }}>{clientOf(selected)}</div>
+              <div className="mt-2 text-sm text-[#B6BECC]">{selected.vehicle ? displayModelBase(selected.vehicle) : selected.modele || "—"}</div>
+            </div>
+            <dl className="px-6 pb-2 pt-4">
+              {[
+                ["N° usine", selected.numeroUsine, true],
+                ["Vendeur", selected.vendeur],
+                ["Site", selected.localisation],
+                ["Catégorie", selected.categorie],
+                ["Statut de livraison", selected.statutLivraison],
+                ["Date de commande", selected.dateCmd, true],
+                ["Financement", selected.financeOrganisme],
+                ["Bon de commande", selected.bonCmd, true],
+              ].filter(([, v]) => v).map(([label, v, mono]) => (
+                <div key={label} className={`flex items-baseline justify-between gap-4 border-b py-2.5 ${dark ? "border-zinc-800" : "border-[#ECEEEA]"}`}>
+                  <dt className={`text-[12.5px] ${dark ? "text-zinc-400" : "text-stone-500"}`}>{label}</dt>
+                  <dd className={`min-w-0 truncate text-right text-sm font-medium ${mono ? "font-mono text-[13px]" : ""} ${dark ? "text-zinc-100" : "text-stone-900"}`}>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {!selected.vehicle && (
+              <div className={`mx-6 mt-3 rounded-lg border px-3 py-2.5 text-[13px] leading-snug ${dark ? "border-amber-500/30 bg-amber-500/10 text-amber-200" : "border-[#F0D79A] bg-[#FFF8E8] text-[#5E3D00]"}`}>
+                <strong>Non rapproché.</strong> Aucun véhicule du stock ne porte ce numéro d'usine.
+              </div>
+            )}
+            {selected.vehicle && onOpenVehicle && (
+              <div className="px-6 pb-6 pt-4">
+                <button type="button" onClick={() => onOpenVehicle(selected.vehicle)} className={`h-11 w-full rounded-lg text-sm font-semibold ${dark ? "bg-zinc-100 text-zinc-950 hover:bg-white" : "bg-stone-950 text-white hover:bg-stone-800"}`}>Ouvrir le véhicule</button>
+              </div>
+            )}
+            {!selected.vehicle && <div className="pb-6" />}
+          </aside>
         )}
       </div>
     </div>
@@ -3126,7 +3303,7 @@ function ImportForm({ dark, onImport, existingMeta, onImportDossiers, existingDo
           )}
         </div>
       )}
-      <button onClick={submit} disabled={!ordersRows || busy} className="pl-interactive w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-40">
+      <button onClick={submit} disabled={!ordersRows || busy} className="pl-interactive w-full rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-stone-800 disabled:opacity-40">
         {busy ? "Import en cours…" : "Valider l'import"}
       </button>
       {existingMeta && onReset && (
@@ -3180,7 +3357,7 @@ function PasswordChangeModal({ dark, onClose, showToast }) {
         <input type="password" autoFocus className={inputCls} placeholder="Nouveau mot de passe" value={pw1} onChange={(e) => setPw1(e.target.value)} />
         <input type="password" className={inputCls} placeholder="Confirmer le mot de passe" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
         {error && <div className="text-xs font-semibold text-rose-500">{error}</div>}
-        <button onClick={submit} disabled={busy} className="pl-interactive w-full rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-50">
+        <button onClick={submit} disabled={busy} className="pl-interactive w-full rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-stone-800 disabled:opacity-50">
           {busy ? "Mise à jour…" : "Valider"}
         </button>
       </div>
@@ -3265,7 +3442,7 @@ function VendeursManager({ dark, vendeurs, vehicles, dossiers, sitesList, onAdd,
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-        <button onClick={submit} disabled={!name.trim()} className="pl-interactive flex h-9 items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-40">
+        <button onClick={submit} disabled={!name.trim()} className="pl-interactive flex h-9 items-center gap-1.5 rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3.5 text-sm font-bold text-white transition-colors hover:bg-stone-800 disabled:opacity-40">
           <Plus size={15} /> Ajouter
         </button>
         <button
@@ -3297,7 +3474,7 @@ function VendeursManager({ dark, vendeurs, vehicles, dossiers, sitesList, onAdd,
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
-            <button onClick={submitBulk} disabled={!bulkText.trim() || bulkBusy} className="pl-interactive flex h-9 items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-40">
+            <button onClick={submitBulk} disabled={!bulkText.trim() || bulkBusy} className="pl-interactive flex h-9 items-center gap-1.5 rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3.5 text-sm font-bold text-white transition-colors hover:bg-stone-800 disabled:opacity-40">
               {bulkBusy ? "Ajout en cours…" : "Ajouter la liste"}
             </button>
           </div>
@@ -3317,11 +3494,11 @@ function VendeursManager({ dark, vendeurs, vehicles, dossiers, sitesList, onAdd,
       )}
       {vendeurs.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <button onClick={() => setSiteFilter("all")} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${siteFilter === "all" ? "bg-blue-700 text-white" : dark ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}>
+          <button onClick={() => setSiteFilter("all")} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${siteFilter === "all" ? "bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}>
             Tous les sites
           </button>
           {sitesList.map((s) => (
-            <button key={s} onClick={() => setSiteFilter(s)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${siteFilter === s ? "bg-blue-700 text-white" : dark ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}>
+            <button key={s} onClick={() => setSiteFilter(s)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${siteFilter === s ? "bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}>
               {s}
             </button>
           ))}
@@ -3528,7 +3705,7 @@ function SitesManager({ dark, sitesList, vendeurs, onUpdate }) {
           placeholder="Nom du site (ex. Ford Argentan)"
           className={`${inputCls} min-w-[220px] flex-1`}
         />
-        <button onClick={add} disabled={!name.trim()} className="pl-interactive flex h-9 items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-40">
+        <button onClick={add} disabled={!name.trim()} className="pl-interactive flex h-9 items-center gap-1.5 rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3.5 text-sm font-bold text-white transition-colors hover:bg-stone-800 disabled:opacity-40">
           <Plus size={15} /> Ajouter
         </button>
       </div>
@@ -3595,7 +3772,7 @@ function AlertSettingsPanel({ dark, alertSettings, onUpdate }) {
           </div>
         ))}
       </div>
-      <button onClick={() => onUpdate(values)} className="pl-interactive rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500">
+      <button onClick={() => onUpdate(values)} className="pl-interactive rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-stone-800">
         Enregistrer les seuils
       </button>
     </div>
@@ -3637,7 +3814,7 @@ function ChallengeSettingsPanel({ dark, challengeConfig, entriesCount, onUpdate,
           </div>
         </div>
       </div>
-      <button onClick={() => onUpdate(values)} className="pl-interactive rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500">
+      <button onClick={() => onUpdate(values)} className="pl-interactive rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-stone-800">
         Enregistrer le challenge
       </button>
       <div className={`rounded-2xl border p-4 ${dark ? "border-zinc-800 bg-zinc-900/60" : "border-stone-200 bg-white"}`}>
@@ -3755,7 +3932,7 @@ function GeneralSettingsPanel({ dark, activityLog, onExportBackup, documentsConf
           />
           <button
             onClick={() => onUpdateDocumentsConfig({ folderUrl: folderUrl.trim() })}
-            className="pl-interactive h-9 rounded-lg bg-blue-700 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-500"
+            className="pl-interactive h-9 rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 text-sm font-bold text-white transition-colors hover:bg-stone-800"
           >
             Enregistrer
           </button>
@@ -3948,7 +4125,7 @@ function Toast({ dark, toast, onDismiss }) {
         )}
         <span>{toast.message}</span>
         {toast.action && (
-          <button onClick={() => { toast.action.onClick(); onDismiss(); }} className="pl-interactive ml-1 shrink-0 rounded-md bg-blue-700 px-2.5 py-1 text-xs font-bold text-white hover:bg-blue-500">
+          <button onClick={() => { toast.action.onClick(); onDismiss(); }} className="pl-interactive ml-1 shrink-0 rounded-md bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-2.5 py-1 text-xs font-bold text-white hover:bg-stone-800">
             {toast.action.label}
           </button>
         )}
@@ -4110,7 +4287,7 @@ function SetNewPasswordScreen({ dark, onDone }) {
         <input type="password" autoFocus className={inputCls} placeholder="Nouveau mot de passe" value={pw1} onChange={(e) => setPw1(e.target.value)} />
         <input type="password" className={`mt-2 ${inputCls}`} placeholder="Confirmer" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
         {error && <div className="mt-2 text-xs font-semibold text-rose-500">{error}</div>}
-        <button onClick={submit} disabled={busy} className="pl-interactive mt-3 w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-50">
+        <button onClick={submit} disabled={busy} className="pl-interactive mt-3 w-full rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-stone-800 disabled:opacity-50">
           {busy ? "Mise à jour…" : "Valider"}
         </button>
       </div>
@@ -4213,10 +4390,10 @@ function computeStats(vehicles) {
 const PROSPECTION_STATUTS = ["Prospect", "Proposition envoyée", "Gagné", "Perdu"];
 // Orange volontairement absent de cette palette : il reste réservé au statut "Réservé" des véhicules.
 const PROSPECTION_STATUT_COLORS = {
-  "Prospect": "#0EA5E9",
-  "Proposition envoyée": "#7C3AED",
-  "Gagné": "#16A34A",
-  "Perdu": "#94A3B8",
+  "Prospect": "#2C7BE5",
+  "Proposition envoyée": "#0B0E13",
+  "Gagné": "#17A06B",
+  "Perdu": "#9AA2AF",
 };
 const PROSPECTION_MOTIFS_PERTE = ["Ne veut plus entendre parler de la marque", "Pas de besoin durable", "Parti chez un concurrent", "Injoignable", "Société fermée / disparue", "Autre"];
 // Anciens statuts : « Offre envoyée » devient « Proposition envoyée » ; À contacter / Contacté / RDV fixé -> Prospect.
@@ -5452,7 +5629,7 @@ function ProspectFiche({ dark, prospectId, prospects, actions, commerciaux, me, 
   // 16 px sur téléphone : en dessous, iOS zoome sur le champ à chaque saisie (impression d'écran qui « saute »).
   const inputCls = `w-full rounded-lg border px-3 py-2.5 text-base sm:py-2 sm:text-sm outline-none transition-shadow focus:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 text-zinc-200 focus:ring-blue-700/30" : "bg-white border-stone-200 text-stone-700 focus:ring-blue-700/20"}`;
   const labelCls = `flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-widest ${dark ? "text-zinc-500" : "text-stone-400"}`;
-  const chipCls = (on) => `pl-interactive rounded-full border px-2.5 py-1 text-xs font-semibold normal-case tracking-normal transition-colors ${on ? "border-blue-700 bg-blue-700 text-white" : dark ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800" : "border-stone-300 text-stone-600 hover:bg-stone-100"}`;
+  const chipCls = (on) => `pl-interactive rounded-full border px-2.5 py-1 text-xs font-semibold normal-case tracking-normal transition-colors ${on ? "border-stone-950 dark:border-zinc-100 bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800" : "border-stone-300 text-stone-600 hover:bg-stone-100"}`;
   const renewal = prospectionRenewalPlan(p);
   const fmtLong = (iso) => new Date(iso + "T00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -5581,7 +5758,7 @@ function ProspectFiche({ dark, prospectId, prospects, actions, commerciaux, me, 
 
         {!isNew && (p.tel || p.email) && (
           <div data-testid="fiche-contact-rapide" className="mb-3 flex flex-wrap gap-2">
-            {p.tel && <a href={`tel:${String(p.tel).replace(/\s/g, "")}`} className="pl-interactive rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-500">Appeler {p.contact ? p.contact.split(" ")[0] : ""}</a>}
+            {p.tel && <a href={`tel:${String(p.tel).replace(/\s/g, "")}`} className="pl-interactive rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-bold text-white hover:bg-stone-800">Appeler {p.contact ? p.contact.split(" ")[0] : ""}</a>}
             {p.email && <a href={`mailto:${p.email}`} className={`pl-interactive rounded-lg border px-4 py-2 text-sm font-semibold ${dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-300 text-stone-700 hover:bg-stone-100"}`}>Écrire</a>}
           </div>
         )}
@@ -5879,7 +6056,7 @@ function ProspectFiche({ dark, prospectId, prospects, actions, commerciaux, me, 
             {readOnly ? "Fermer" : "Annuler"}
           </button>
           {!readOnly && (
-            <button onClick={save} disabled={saving} className="pl-interactive flex-[2] rounded-lg bg-blue-700 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-60 sm:flex-none sm:py-2">
+            <button onClick={save} disabled={saving} className="pl-interactive flex-[2] rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-stone-800 disabled:opacity-60 sm:flex-none sm:py-2">
               {saving ? "Enregistrement…" : "Enregistrer"}
             </button>
           )}
@@ -6172,6 +6349,61 @@ function prospectionSyncClusterLayer(map, markersRef, clusters, { buildIcon, bui
   });
 }
 
+// Panneau « entreprises » à gauche de la carte (bureau) : recherche, filtre par statut, une ligne par prospect.
+function ProspectListPanel({ dark, prospects, listQ, setListQ, listStatut, setListStatut, selectedId, center, onPick, onOpen }) {
+  const rows = useMemo(() => {
+    const n = prospectionNorm(listQ.trim());
+    const base = prospects
+      .filter((p) => (!listStatut || p.statut === listStatut) && (!n || prospectionNorm([p.societe, p.secteur, p.commune, p.contact].filter(Boolean).join(" ")).includes(n)))
+      .map((p) => ({ p, d: p.lat != null && p.lng != null && center ? prospectionDistanceKm(center, p) : null }));
+    return base.sort((a, b) => (a.d == null) - (b.d == null) || (a.d ?? 0) - (b.d ?? 0) || String(a.p.societe).localeCompare(String(b.p.societe), "fr"));
+  }, [prospects, listQ, listStatut, center]);
+  const total = rows.length;
+  const filters = [["", "Toutes"], ...PROSPECTION_STATUTS.map((x) => [x, x])];
+  return (
+    <section aria-label="Entreprises" className={`hidden h-[78dvh] min-h-[460px] w-[380px] shrink-0 flex-col overflow-hidden rounded-l-2xl border lg:flex ${dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white"}`}>
+      <div className={`flex flex-col gap-3 border-b px-4 py-3.5 ${dark ? "border-zinc-800" : "border-stone-200"}`}>
+        <label className="relative block">
+          <Search size={16} className={`absolute left-3 top-3 ${dark ? "text-zinc-500" : "text-stone-500"}`} />
+          <input type="search" value={listQ} onChange={(e) => setListQ(e.target.value)} aria-label="Rechercher une entreprise" placeholder="Nom, secteur, commune…" className={`h-10 w-full rounded-lg border pl-9 pr-3 text-sm outline-none focus:ring-2 ${dark ? "border-zinc-800 bg-zinc-950 text-zinc-200 focus:ring-blue-700/30" : "border-stone-200 bg-stone-50 text-stone-800 focus:ring-blue-700/20"}`} />
+        </label>
+        <div role="group" aria-label="Statut de la relation" className="flex flex-wrap gap-1.5">
+          {filters.map(([k, l]) => (
+            <button key={k || "all"} type="button" onClick={() => setListStatut(k)} className={`h-[30px] rounded-full px-3 text-[12.5px] ${listStatut === k ? (dark ? "bg-zinc-100 font-semibold text-zinc-950" : "bg-stone-950 font-semibold text-white") : dark ? "border border-zinc-700 font-medium text-zinc-300 hover:bg-zinc-800" : "border border-stone-200 bg-white font-medium text-stone-700 hover:bg-stone-50"}`}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {rows.length === 0 && <div className={`px-4 py-8 text-center text-sm ${dark ? "text-zinc-500" : "text-stone-500"}`}>Aucune entreprise ne correspond.</div>}
+        {rows.slice(0, 200).map(({ p, d }, i) => {
+          const sel = selectedId === p.id;
+          const col = PROSPECTION_STATUT_COLORS[p.statut] || "#9AA2AF";
+          return (
+            <div key={p.id} className={`flex items-start gap-3 border-b px-4 py-3 ${dark ? "border-zinc-800" : "border-[#ECEEEA]"} ${sel ? (dark ? "bg-zinc-800/60 shadow-[inset_3px_0_0_#6AA3FF]" : "bg-[#F5F7FB] shadow-[inset_3px_0_0_#1F5FD6]") : dark ? "hover:bg-zinc-800/40" : "hover:bg-stone-50"}`}>
+              <button type="button" onClick={() => onPick(p)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                <span aria-hidden="true" className={`mt-px flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${sel ? "bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white" : dark ? "bg-zinc-600" : "bg-stone-950"}`}>{i + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate text-[14.5px] font-bold tracking-tight ${dark ? "text-zinc-100" : "text-stone-900"}`}>{p.societe}</span>
+                  <span className={`mt-0.5 block truncate text-[12.5px] ${dark ? "text-zinc-400" : "text-stone-500"}`}>{[p.secteur, p.commune].filter(Boolean).join(" · ") || "—"}</span>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <span className={`inline-flex items-center gap-1.5 rounded-[5px] py-0.5 pl-1.5 pr-2 text-[11.5px] font-semibold ${dark ? "bg-zinc-800 text-zinc-200" : "bg-stone-100 text-stone-700"}`}>
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: col }} />{p.statut}
+                    </span>
+                    <ProspectionRelancePill dark={dark} p={p} />
+                    {d != null && <span className={`font-mono text-[11.5px] ${dark ? "text-zinc-400" : "text-stone-500"}`}>{d < 10 ? d.toFixed(1).replace(".", ",") : Math.round(d)} km</span>}
+                  </span>
+                </span>
+              </button>
+              <button type="button" aria-label={`Ouvrir la fiche de ${p.societe}`} onClick={() => onOpen(p.id)} className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${dark ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800" : "border-stone-200 text-stone-600 hover:bg-white"}`}><ChevronRight size={14} /></button>
+            </div>
+          );
+        })}
+        {total > 200 && <div className={`px-4 py-3 text-center text-xs ${dark ? "text-zinc-500" : "text-stone-500"}`}>{total - 200} autres — affinez la recherche</div>}
+      </div>
+    </section>
+  );
+}
+
 function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSeeNonOpen = false, onAddCible, commerciaux, onOpen, onAddFromOsm, onQuickVisit, onCreateAtLocation, onGeocodeMissing, onPassage, canAdd = false, showToast, center = PROSPECTION_CAEN_CENTER, centerLabel = "Centre de Caen", teamZones = true, splitLine = null, chalandise = null, autoGeocode = false, onSireneCheck = null }) {
   const [colorBy, setColorBy] = useState("statut");
   const [selectedId, setSelectedId] = useState(null);
@@ -6243,6 +6475,8 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
   // ---- Rechercher un client : prospects, clients existants et entreprises de campagne, puis zoom dessus.
   const [searchQ, setSearchQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [listQ, setListQ] = useState("");
+  const [listStatut, setListStatut] = useState("");
   const highlightRef = useRef({ layer: null, timer: null });
   const searchResults = useMemo(() => {
     const n = prospectionNorm(searchQ.trim());
@@ -6719,7 +6953,7 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
   useEffect(() => { if (autoGeocode && missing.length > 0) runGeocode(true); }, [autoGeocode, missing.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chipCls = (active) =>
-    `px-3 py-1.5 text-sm font-medium ${active ? "bg-blue-700 text-white" : dark ? "bg-zinc-900 text-zinc-300" : "bg-white text-stone-700"}`;
+    `px-3 py-1.5 text-sm font-medium ${active ? "bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "bg-zinc-900 text-zinc-300" : "bg-white text-stone-700"}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -6744,7 +6978,7 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
           data-testid="map-legende-btn"
           aria-pressed={showLegend}
           onClick={() => setShowLegend((v) => !v)}
-          className={`pl-interactive rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${showLegend ? "border-blue-700 bg-blue-700 text-white" : dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-300 text-stone-700 hover:bg-stone-100"}`}
+          className={`pl-interactive rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${showLegend ? "border-stone-950 dark:border-zinc-100 bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-300 text-stone-700 hover:bg-stone-100"}`}
         >
           Légende
         </button>
@@ -6752,7 +6986,7 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
           data-testid="tournee-btn"
           aria-pressed={tourOpen}
           onClick={() => (tourOpen ? setTourOpen(false) : openTour())}
-          className={`pl-interactive rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${tourOpen ? "border-blue-700 bg-blue-700 text-white" : dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-300 text-stone-700 hover:bg-stone-100"}`}
+          className={`pl-interactive rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${tourOpen ? "border-stone-950 dark:border-zinc-100 bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-300 text-stone-700 hover:bg-stone-100"}`}
         >
           Ma tournée
         </button>
@@ -7025,7 +7259,7 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
                   const prev = i === 0 ? tourStart : tourStops[i - 1];
                   return (
                     <li key={q.id} data-testid="tournee-etape" className={`flex items-center gap-3 rounded-lg border px-3 py-1.5 text-sm ${dark ? "border-zinc-800 text-zinc-200" : "border-stone-200 text-stone-800"}`}>
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-700 text-xs font-bold text-white">{i + 1}</span>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-xs font-bold text-white">{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate"><b>{q.societe}</b>{q.commune ? <span className={dark ? "text-zinc-500" : "text-stone-500"}> · {q.commune}</span> : null}</span>
                       <ProspectionRelancePill dark={dark} p={q} />
                       <span className={`w-16 shrink-0 text-right text-xs ${dark ? "text-zinc-500" : "text-stone-500"}`}>{(prospectionDistanceKm(prev, q) * 1.3).toFixed(1)} km</span>
@@ -7036,15 +7270,17 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
               </ol>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <span data-testid="tournee-total" className={`text-sm ${dark ? "text-zinc-300" : "text-stone-700"}`}>{tourStops.length} étape(s) · environ {prospectionTourneeKm(tourStart, tourStops).toFixed(1)} km depuis {tourStartMode === "client" ? tourStart.label : tourStart.label.toLowerCase()}</span>
-                <a data-testid="tournee-gmaps" href={prospectionTourneeUrl(tourStart, tourStops)} target="_blank" rel="noreferrer" className="pl-interactive ml-auto rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-500">Ouvrir dans Google Maps</a>
+                <a data-testid="tournee-gmaps" href={prospectionTourneeUrl(tourStart, tourStops)} target="_blank" rel="noreferrer" className="pl-interactive ml-auto rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-bold text-white hover:bg-stone-800">Ouvrir dans Google Maps</a>
               </div>
             </>
           )}
         </div>
       )}
 
-      <div className="relative isolate">
-      <div ref={containerRef} className={`isolate relative z-0 h-[78dvh] min-h-[460px] overflow-hidden rounded-2xl border ${dark ? "border-zinc-800 prospection-map-dark" : "border-stone-200"}`} />
+      <div className="lg:flex lg:items-stretch">
+      <ProspectListPanel dark={dark} prospects={prospects} listQ={listQ} setListQ={setListQ} listStatut={listStatut} setListStatut={setListStatut} selectedId={selectedId} center={center} onPick={(p) => goToResult({ kind: "Prospect", item: p })} onOpen={onOpen} />
+      <div className="relative isolate min-w-0 flex-1">
+      <div ref={containerRef} className={`isolate relative z-0 h-[78dvh] min-h-[460px] overflow-hidden rounded-2xl border lg:rounded-l-none lg:border-l-0 ${dark ? "border-zinc-800 prospection-map-dark" : "border-stone-200"}`} />
       {showLegend && (
         <div data-testid="map-legende-bloc" className={`absolute bottom-3 left-3 z-10 max-h-[55%] max-w-[min(18rem,calc(100%-1.5rem))] overflow-y-auto rounded-xl border p-2.5 pr-3 text-[11px] leading-tight shadow-lg ${dark ? "border-zinc-700 bg-zinc-900/95 text-zinc-300" : "border-stone-200 bg-white/95 text-stone-700"}`}>
           <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -7104,6 +7340,7 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
           <div className={`mt-1.5 border-t pt-1.5 ${dark ? "border-zinc-700 text-zinc-500" : "border-stone-200 text-stone-500"}`}>Un chiffre = plusieurs points proches : touchez pour zoomer.</div>
         </div>
       )}
+      </div>
       </div>
 
       <div className={`hidden text-xs sm:block ${dark ? "text-zinc-500" : "text-stone-400"}`}>
@@ -7850,7 +8087,7 @@ function CampagneImportModal({ dark, existingSirets, onClose, onImport }) {
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={onClose} disabled={!!progress} className={`rounded-lg border px-4 py-2 text-sm font-semibold ${dark ? "border-zinc-700 text-zinc-200" : "border-stone-300 text-stone-700"}`}>Annuler</button>
           {parsed && (
-            <button data-testid="campagne-importer" onClick={run} disabled={!!progress} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+            <button data-testid="campagne-importer" onClick={run} disabled={!!progress} className="rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
               {progress ? `Import… ${progress}` : `Importer ${parsed.rows.length} entreprises`}
             </button>
           )}
@@ -7959,7 +8196,7 @@ function CampagneOuvrirModal({ dark, groups, defaultNom, onClose, onConfirm }) {
         {err && <div className={`mt-3 rounded-lg px-3 py-2 text-sm ${dark ? "bg-rose-950 text-rose-200" : "bg-rose-50 text-rose-800"}`}>{err}</div>}
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={onClose} disabled={busy} className={`rounded-lg border px-4 py-2 text-sm font-semibold ${dark ? "border-zinc-700 text-zinc-200" : "border-stone-300 text-stone-700"}`}>Annuler</button>
-          <button data-testid="ouvrir-confirmer" onClick={run} disabled={busy || !plan.length} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+          <button data-testid="ouvrir-confirmer" onClick={run} disabled={busy || !plan.length} className="rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
             {busy ? "Ouverture…" : `Ouvrir ${plan.length} entreprise(s)`}
           </button>
         </div>
@@ -8127,7 +8364,7 @@ function ProspectionCampagnes({ dark, camp, canImport, readOnly, isManager, myCo
   const ouvEtatLabel = { ouverte: "Ouverte", fermee: "Fermée", expiree: "Terminée" };
   const inputCls = `rounded-lg border px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 text-zinc-200 focus:ring-blue-700/30" : "bg-white border-stone-200 text-stone-700 focus:ring-blue-700/20"}`;
   const cardCls = `rounded-2xl border ${dark ? "bg-zinc-900/40 border-zinc-800" : "bg-white border-stone-200"}`;
-  const chip = (on) => `pl-interactive rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${on ? "border-blue-700 bg-blue-700 text-white" : dark ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800" : "border-stone-300 text-stone-600 hover:bg-stone-100"}`;
+  const chip = (on) => `pl-interactive rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${on ? "border-stone-950 dark:border-zinc-100 bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800" : "border-stone-300 text-stone-600 hover:bg-stone-100"}`;
   const muted = dark ? "text-zinc-500" : "text-stone-500";
   const ink = dark ? "text-zinc-100" : "text-stone-900";
   const thisMonth = prospectionTodayISO().slice(0, 7);
@@ -8155,7 +8392,7 @@ function ProspectionCampagnes({ dark, camp, canImport, readOnly, isManager, myCo
           </label>
         )}
         {canImport && (
-          <button data-testid="campagne-importer-ouvrir" onClick={() => setImportOpen(true)} className="pl-interactive ml-auto rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-blue-500">
+          <button data-testid="campagne-importer-ouvrir" onClick={() => setImportOpen(true)} className="pl-interactive ml-auto rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3.5 py-2 text-sm font-bold text-white hover:bg-stone-800">
             Importer une campagne
           </button>
         )}
@@ -8310,7 +8547,7 @@ function ProspectionCampagnes({ dark, camp, canImport, readOnly, isManager, myCo
               ) : (
                 <>
                   <span>{withoutAddress.length} entreprise(s) sans adresse. Elle est retrouvée par SIRET dans l'annuaire des entreprises, puis placée sur la carte.</span>
-                  <button data-testid="campagne-enrich" onClick={() => runEnrich(untried.length ? untried : withoutAddress)} className="ml-auto rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white">
+                  <button data-testid="campagne-enrich" onClick={() => runEnrich(untried.length ? untried : withoutAddress)} className="ml-auto rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3 py-1.5 text-xs font-bold text-white">
                     {untried.length ? `Retrouver les adresses (${untried.length})` : `Réessayer (${withoutAddress.length})`}
                   </button>
                 </>
@@ -8344,7 +8581,7 @@ function ProspectionCampagnes({ dark, camp, canImport, readOnly, isManager, myCo
           <div className="flex flex-wrap items-center gap-2">
             <div data-testid="campagne-ford" className={`inline-flex overflow-hidden rounded-full border ${dark ? "border-zinc-700" : "border-stone-300"}`}>
               {[["", "Tous"], ["hors", "Hors clients Ford"], ["clients", "Clients Ford"]].map(([k, l]) => (
-                <button key={k} onClick={() => setFilters({ ...filters, ford: k })} className={`px-3 py-1 text-xs font-semibold ${filters.ford === k ? "bg-blue-700 text-white" : dark ? "text-zinc-300" : "text-stone-600"}`}>{l}</button>
+                <button key={k} onClick={() => setFilters({ ...filters, ford: k })} className={`px-3 py-1 text-xs font-semibold ${filters.ford === k ? "bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white text-white" : dark ? "text-zinc-300" : "text-stone-600"}`}>{l}</button>
               ))}
             </div>
             <button onClick={() => setFilters({ ...filters, elec: !filters.elec })} className={chip(filters.elec)}>Déjà électrique</button>
@@ -8458,7 +8695,7 @@ function ProspectionCampagnes({ dark, camp, canImport, readOnly, isManager, myCo
                 <label className={`flex items-center gap-1.5 text-xs ${muted}`}>Relance
                   <input type="date" value={relance} min={prospectionTodayISO()} onChange={(e) => setRelance(e.target.value)} className={inputCls} />
                 </label>
-                <button data-testid="campagne-ajouter" onClick={addToProspection} disabled={!!busy || !selected.size} className="pl-interactive rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-500 disabled:opacity-50">
+                <button data-testid="campagne-ajouter" onClick={addToProspection} disabled={!!busy || !selected.size} className="pl-interactive rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-50">
                   {busy ? `Ajout… ${busy}` : "Ajouter à la prospection"}
                 </button>
               </div>
@@ -8802,7 +9039,7 @@ function ProspectionTab({ dark, currentUserName, readOnly, canImport, isManager,
           {!readOnly && <option value="snooze2">Reporter de 2 jours</option>}
           {!readOnly && <option value="snooze7">Reporter de 7 jours</option>}
         </select>
-        <button onClick={() => setOpenId(p.id)} className="rounded-lg bg-blue-700 px-2.5 py-1 text-sm font-semibold text-white">Ouvrir</button>
+        <button onClick={() => setOpenId(p.id)} className="rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-2.5 py-1 text-sm font-semibold text-white">Ouvrir</button>
       </div>
     </div>
   );
@@ -8965,7 +9202,7 @@ function ProspectionTab({ dark, currentUserName, readOnly, canImport, isManager,
                       </button>
                       {!readOnly && (
                         <div className="mt-2 flex items-center gap-1.5">
-                          {nextDef && <button onClick={() => setEtape(p, next)} className="rounded-lg bg-blue-700 px-2 py-1 text-xs font-bold text-white hover:bg-blue-500">{stage === "perdu" ? "Réactiver" : `→ ${nextDef.label}`}</button>}
+                          {nextDef && <button onClick={() => setEtape(p, next)} className="rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-2 py-1 text-xs font-bold text-white hover:bg-stone-800">{stage === "perdu" ? "Réactiver" : `→ ${nextDef.label}`}</button>}
                           <select aria-label={`Changer l'étape de ${p.societe}`} value={stage} onChange={(ev) => onEtape(p, ev.target.value)} className={`ml-auto max-w-[5.5rem] rounded-lg border px-1.5 py-1 text-xs ${dark ? "border-zinc-700 bg-zinc-950 text-zinc-300" : "border-stone-300 bg-white text-stone-700"}`}>
                             {PROSPECTION_ETAPES.filter((x) => x.key !== "perdu").map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
                             <optgroup label="Perdu — motif">
@@ -9047,7 +9284,7 @@ function ProspectionTab({ dark, currentUserName, readOnly, canImport, isManager,
             >
               Annuler
             </button>
-            <button onClick={confirmImport} className="rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white">Importer</button>
+            <button onClick={confirmImport} className="rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3 py-1.5 text-xs font-bold text-white">Importer</button>
           </div>
         </div>
       )}
@@ -9208,18 +9445,21 @@ function ProspectionTab({ dark, currentUserName, readOnly, canImport, isManager,
           <RefreshCw size={14} className="animate-spin" /> Synchronisation interrompue — nouvel essai automatique. Vos données affichées restent consultables.
         </div>
       )}
-      <div>
-        <div className={`flex items-center gap-2 text-sm font-bold uppercase tracking-widest ${dark ? "text-zinc-400" : "text-stone-500"}`}>
-          <Target size={15} className={dark ? "text-blue-500" : "text-blue-800"} />
-          Prospection B2B
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+          <div className="min-w-0">
+            <div className={`mb-2 font-mono text-[11.5px] uppercase tracking-[0.12em] ${dark ? "text-zinc-500" : "text-stone-500"}`}>{site} · {scoped.length} entreprise{scoped.length > 1 ? "s" : ""}</div>
+            <h1 className={`font-display text-[32px] font-extrabold leading-none sm:text-[44px] ${dark ? "text-zinc-50" : "text-stone-900"}`}>Prospection</h1>
+          </div>
+          <p className={`max-w-md text-[13.5px] leading-snug ${dark ? "text-zinc-400" : "text-stone-600"}`}>Repérez les entreprises autour de vous, planifiez vos visites et suivez chaque relance.</p>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           {siteChoices.length > 1 ? (
             <select value={site} onChange={(e) => setSite(e.target.value)} className={inputCls} aria-label="Site">
               {siteChoices.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
           ) : (
-            <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${dark ? "border-blue-400/40 bg-blue-400/10 text-blue-300" : "border-blue-300 bg-blue-50 text-blue-700"}`}>{site}</span>
+            <span className={`rounded-md border px-2 py-1 text-[10.5px] font-semibold uppercase tracking-widest ${dark ? "border-zinc-700 text-zinc-400" : "border-stone-300 text-stone-500"}`}>{site}</span>
           )}
           {(team.length > 2 || teamIds.length > 1) && <select value={scope} onChange={(e) => setScope(e.target.value)} className={inputCls}>
             <option value="">Toute l'équipe</option>
@@ -9233,8 +9473,8 @@ function ProspectionTab({ dark, currentUserName, readOnly, canImport, isManager,
           {readOnly ? (
             <span className={`ml-auto rounded-full px-3 py-1 text-xs font-semibold ${dark ? "bg-zinc-800 text-zinc-300" : "bg-stone-100 text-stone-600"}`}>Lecture seule</span>
           ) : (
-            <button onClick={() => setOpenId("new")} className="pl-interactive ml-auto rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500">
-              Nouveau prospect
+            <button onClick={() => setOpenId("new")} className={`pl-interactive ml-auto flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${dark ? "bg-zinc-100 text-zinc-950 hover:bg-white" : "bg-stone-950 text-white hover:bg-stone-800"}`}>
+              <Plus size={15} />Nouveau prospect
             </button>
           )}
         </div>
@@ -9249,7 +9489,7 @@ function ProspectionTab({ dark, currentUserName, readOnly, canImport, isManager,
           >
             {l}
             {k === "jour" && dueCount > 0 && (
-              <span className={`flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${vue === k ? "bg-white/25 text-white" : "bg-rose-500 text-white"}`}>{dueCount}</span>
+              <span className={`flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${vue === k ? (dark ? "bg-zinc-950/15 text-zinc-950" : "bg-white/25 text-white") : "bg-rose-500 text-white"}`}>{dueCount}</span>
             )}
           </button>
         ))}
@@ -9992,7 +10232,7 @@ function marketingStyles(dark) {
     sub: dark ? "text-zinc-500" : "text-stone-400",
     muted: dark ? "text-zinc-400" : "text-stone-500",
     ghostBtn: `pl-interactive rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-300 text-stone-700 hover:bg-stone-100"}`,
-    primaryBtn: "pl-interactive rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-50",
+    primaryBtn: "pl-interactive rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-stone-800 disabled:opacity-50",
   };
 }
 
@@ -11653,15 +11893,18 @@ function MarketingTab({ dark, me, readOnly = false, sites = null, budgetSites = 
   return (
     <div className="space-y-4">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className={`text-[26px] font-semibold leading-8 tracking-tight ${dark ? "text-zinc-50" : "text-stone-900"}`}>Marketing</h1>
-          <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div>
+            <div className={`mb-2 font-mono text-[11.5px] uppercase tracking-[0.12em] ${dark ? "text-zinc-500" : "text-stone-500"}`}>Commercial · projets, tâches, budget</div>
+            <h1 className={`font-display text-[32px] font-extrabold leading-none sm:text-[44px] ${dark ? "text-zinc-50" : "text-stone-900"}`}>Marketing</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             {isWorkView && <button onClick={copyDigest} className={s.ghostBtn}>Copier le point de la semaine</button>}
             {!readOnly && isWorkView && <button onClick={() => newTask()} className={s.ghostBtn}>Nouvelle tâche</button>}
             {!readOnly && <button onClick={newProject} className={s.primaryBtn}>Nouveau projet</button>}
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
           <select value={site} onChange={(e) => setSite(e.target.value)} className={`${s.input} !w-auto`} aria-label="Filtrer par site">
             <option value="">{readOnly && sites ? "Ma concession + multi-sites" : "Toutes les plaques"}</option>
             {siteOptions.map((x) => <option key={x} value={x}>{x}</option>)}
@@ -14582,7 +14825,7 @@ function NoelCelebration({ info, onDone }) {
   );
 }
 
-function NoelTab({ vendeursList, showToast, onClose }) {
+function NoelFete({ vendeursList, showToast, onClose }) {
   const dark = true;
   const s = noelStyles();
   useEffect(() => {
@@ -14629,7 +14872,7 @@ function NoelTab({ vendeursList, showToast, onClose }) {
       <NoelCelebration info={celebrate} onDone={() => setCelebrate(null)} />
       <div className="relative z-10 mx-auto max-w-4xl space-y-4 px-4 pb-28 pt-4">
       <div className="flex items-center justify-between gap-3">
-        <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-full border border-[#c9a86a]/60 bg-[#17130f]/60 px-4 py-2 text-sm font-semibold text-[#f4ead8] backdrop-blur-sm transition-colors hover:bg-[#c9a86a]/15"><ChevronLeft size={16} />Retour à ParcLive</button>
+        <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-full border border-[#c9a86a]/60 bg-[#17130f]/60 px-4 py-2 text-sm font-semibold text-[#f4ead8] backdrop-blur-sm transition-colors hover:bg-[#c9a86a]/15"><ChevronLeft size={16} />Retour</button>
         <span className="hidden text-[11px] font-semibold uppercase tracking-[0.24em] text-[#f4ead8]/60 sm:block">Ford Saint-Lô · Boules de Noël</span>
       </div>
       <div className="relative overflow-hidden rounded-2xl border border-[#c9a86a]/30 bg-[#17130f]/55 px-4 pb-4 pt-6 text-[#f4ead8] shadow-[0_0_0_5px_rgba(201,168,106,0.06)] backdrop-blur-sm">
@@ -14767,6 +15010,267 @@ function NoelTab({ vendeursList, showToast, onClose }) {
       </div>
     </div>
   );
+}
+
+// ───── Boules de Noël — version « bureau » (dans le site) ; l'écran de fête reste accessible via « Mode fête » ─────
+const NOEL_BALL = { A: "#D8343A", B: "#B8BEC6", C: "#D9A441" };
+const NOEL_NOM = { A: "Rouge", B: "Argent", C: "Or" };
+
+function NoelArbre({ dark, stock }) {
+  const total = stock.A.total + stock.B.total + stock.C.total;
+  const dots = useMemo(() => {
+    const pool = [];
+    ["A", "B", "C"].forEach((k) => { for (let i = 0; i < stock[k].total; i++) pool.push(k); });
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const left = { A: stock.A.tires, B: stock.B.tires, C: stock.C.tires };
+    // Les boules déjà tirées sont réparties au hasard (stable) parmi celles de leur couleur.
+    const left2 = { A: stock.A.total, B: stock.B.total, C: stock.C.total };
+    const out = [];
+    const pts = [];
+    let rows = 0; while ((rows * (rows + 1)) / 2 < total - 7 && rows < 40) rows++;
+    for (let r = 0; r < rows; r++) for (let c = 0; c <= r; c++) pts.push([260 + (c - r / 2) * 28, 22 + r * 29]);
+    for (let c = 0; c < 7; c++) pts.push([260 + (c - 3) * 28, 22 + rows * 29 + 8]);
+    pts.slice(0, total).forEach(([cx, cy], i) => {
+      const k = pool[i];
+      const p = left[k] / Math.max(1, left2[k]);
+      const sold = left[k] > 0 && rnd() < p;
+      if (sold) left[k]--;
+      left2[k]--;
+      out.push({ cx, cy, k, sold });
+    });
+    return { out, h: 22 + rows * 29 + 40 };
+  }, [stock.A.total, stock.B.total, stock.C.total, stock.A.tires, stock.B.tires, stock.C.tires, total]);
+  const sold = stock.A.tires + stock.B.tires + stock.C.tires;
+  return (
+    <section aria-label="Sapin" className="flex min-w-0 flex-[1_1_520px] flex-col rounded-[14px] bg-[#0B0E13] px-6 pb-5 pt-6 text-white">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B6BECC]">Le sapin · {total} boules</h2>
+        <span className="font-mono text-xs text-[#8A93A3]">{sold} tirée{sold > 1 ? "s" : ""} · {total - sold} restantes</span>
+      </div>
+      <svg viewBox={`0 0 520 ${dots.h}`} role="img" aria-label={`Sapin de ${total} boules, ${sold} tirées`} className="mx-auto mt-2 block w-full max-w-[560px]">
+        {dots.out.map((d, i) => (
+          <circle key={i} cx={d.cx} cy={d.cy} r="9" fill={d.sold ? "none" : NOEL_BALL[d.k]} stroke={d.sold ? "#5A6475" : "none"} strokeWidth="1.5" />
+        ))}
+      </svg>
+      <div className="mt-1.5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[12.5px] text-[#B6BECC]">
+        {["A", "B", "C"].map((k) => <span key={k} className="flex items-center gap-[7px]"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: NOEL_BALL[k] }} />{NOEL_NOM[k]}</span>)}
+        <span className="flex items-center gap-[7px]"><span aria-hidden="true" className="box-border h-2.5 w-2.5 rounded-full border-[1.5px] border-[#5A6475]" />Déjà tirée</span>
+      </div>
+    </section>
+  );
+}
+
+function NoelSobre({ dark, vendeursList, showToast, onFete }) {
+  const d = useNoel();
+  const [view, setView] = useState("boules");
+  const [form, setForm] = useState(null);
+  const [fSite, setFSite] = useState("");
+  const [fListe, setFListe] = useState("");
+  const [q, setQ] = useState("");
+  const [celebrate, setCelebrate] = useState(null);
+  const repart = useMemo(() => noelRepartition(d.vehicules), [d.vehicules]);
+  const stock = useMemo(() => noelStock(d.ventes, repart), [d.ventes, repart]);
+  const vehDispo = useMemo(() => { const n = { A: 0, B: 0, C: 0 }; d.vehicules.forEach((v) => { if (n[v.liste] != null && !(v.infos && v.infos.reserve_le)) n[v.liste]++; }); return n; }, [d.vehicules]);
+  const primes = useMemo(() => noelPrimes(d.ventes), [d.ventes]);
+  const vendeurNames = useMemo(() => {
+    const set = new Set((vendeursList || []).filter((v) => !["Secrétariat", "Préparateur", "Marketing"].includes(v.role)).map((v) => v.nom));
+    d.ventes.forEach((v) => v.vendeur && set.add(v.vendeur));
+    return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
+  }, [vendeursList, d.ventes]);
+  const guard = (fn, msg) => async (...a) => { try { return await fn(...a); } catch (e) { showToast(`${msg} : ${e.message || e}`, { type: "error" }); throw e; } };
+  const saveBrut = guard(d.saveVente, "Enregistrement impossible");
+  const save = async (row, id) => {
+    const prev = id ? d.ventes.find((v) => v.id === id) : null;
+    await saveBrut(row, id);
+    if (row.montant != null && !row.annule && (!prev || prev.montant !== row.montant)) setCelebrate({ montant: row.montant, liste: row.liste, key: Date.now() });
+  };
+  const del = guard(d.deleteVente, "Suppression impossible");
+  const actives = d.ventes.filter((v) => !v.annule);
+  const tires = stock.A.tires + stock.B.tires + stock.C.tires;
+  const totalBoules = stock.A.total + stock.B.total + stock.C.total;
+  const brut = actives.reduce((t, v) => t + (v.montant || 0), 0);
+  const filtered = d.ventes.filter((v) => (!fSite || v.site === fSite) && (!fListe || v.liste === fListe) && (!q.trim() || [v.vendeur, v.vehicule, v.note, v.motif_annulation].some((x) => (x || "").toLowerCase().includes(q.trim().toLowerCase()))));
+  const nbDispo = d.vehicules.filter((v) => !(v.infos && v.infos.reserve_le)).length;
+  const views = [["boules", "Boules"], ["ventes", "Ventes"], ["primes", "Primes"], ["vehicules", `Véhicules${d.vehicules.length ? ` · ${nbDispo}` : ""}`], ["regles", "Règles"]];
+  const ink = dark ? "text-zinc-50" : "text-stone-900";
+  const mut = dark ? "text-zinc-400" : "text-stone-500";
+  const card = dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white";
+  const hr = dark ? "border-zinc-800" : "border-[#ECEEEA]";
+  const h2 = `text-xs font-bold uppercase tracking-[0.12em] ${ink}`;
+  const inputCls = `h-10 rounded-lg border px-3 text-sm outline-none focus:ring-2 ${dark ? "border-zinc-800 bg-zinc-950 text-zinc-200 focus:ring-blue-700/30" : "border-stone-200 bg-white text-stone-800 focus:ring-blue-700/20"}`;
+  const solid = `flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold ${dark ? "bg-zinc-100 text-zinc-950 hover:bg-white" : "bg-stone-950 text-white hover:bg-stone-800"}`;
+  const outline = `flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-200 bg-white text-stone-900 hover:bg-stone-50"}`;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <div className={`mb-2 font-mono text-[11.5px] uppercase tracking-[0.12em] ${dark ? "text-zinc-500" : "text-stone-500"}`}>Opération · 1er – 31 décembre 2026</div>
+          <h1 className={`font-display text-[32px] font-extrabold leading-none sm:text-[44px] ${ink}`}>Boules de Noël</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={onFete} className={outline}><Gift size={15} />Mode fête</button>
+          <button type="button" onClick={() => setForm({})} className={solid}><Plus size={15} />Vente</button>
+        </div>
+      </div>
+
+      <section aria-label="Synthèse" className={`grid grid-cols-3 gap-px overflow-hidden rounded-[10px] border ${dark ? "border-zinc-800 bg-zinc-800" : "border-stone-200 bg-stone-200"}`}>
+        {[["Ventes", actives.length, ""], ["Boules tirées", tires, `/${totalBoules}`], ["Primes brutes", noelEuro(brut), ""]].map(([label, value, suffix]) => (
+          <div key={label} className={`px-4 pb-3.5 pt-4 sm:px-5 sm:pb-4 sm:pt-[18px] ${dark ? "bg-zinc-900" : "bg-white"}`}>
+            <div className={`text-[11px] font-semibold uppercase tracking-widest ${mut}`}>{label}</div>
+            <div className={`font-display mt-2 text-[26px] font-bold leading-none tabular-nums sm:text-[38px] ${ink}`} style={{ fontStretch: "110%", letterSpacing: "-0.03em" }}>{value}{suffix && <span className={`ml-0.5 text-[16px] font-semibold ${mut}`}>{suffix}</span>}</div>
+          </div>
+        ))}
+      </section>
+
+      <div role="group" aria-label="Sections" className={`inline-flex max-w-full flex-wrap gap-0.5 rounded-[9px] p-[3px] ${dark ? "bg-zinc-800" : "bg-[#E6E8E4]"}`}>
+        {views.map(([id, lab]) => (
+          <button key={id} type="button" onClick={() => setView(id)} className={`h-[34px] rounded-[7px] px-3.5 text-[13px] ${view === id ? (dark ? "bg-zinc-100 font-semibold text-zinc-950" : "bg-stone-950 font-semibold text-white") : dark ? "font-medium text-zinc-300 hover:text-white" : "font-medium text-stone-700 hover:text-stone-950"}`}>{lab}</button>
+        ))}
+      </div>
+      {d.error && <div className={`rounded-lg border p-3 text-sm ${dark ? "border-red-500/40 bg-red-500/10 text-red-300" : "border-red-200 bg-red-50 text-red-800"}`}>Chargement impossible : {d.error}</div>}
+
+      {view === "boules" && (
+        <div className="flex flex-wrap items-stretch gap-5">
+          <NoelArbre dark={dark} stock={stock} />
+          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-3.5">
+            <section aria-label="Boules restantes" className={`overflow-hidden rounded-xl border ${card}`}>
+              <h2 className={`px-5 pb-3 pt-4 ${h2}`}>Boules restantes</h2>
+              {["A", "B", "C"].map((l) => {
+                const st = stock[l];
+                return (
+                  <div key={l} className={`flex items-center gap-[18px] border-t px-5 py-4 ${hr}`}>
+                    <span aria-hidden="true" className="h-11 w-11 shrink-0 rounded-full" style={{ background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,.55) 0%, ${NOEL_BALL[l]} 48%)` }} />
+                    <span className="min-w-0 flex-1">
+                      <span className={`block text-[15px] font-bold ${ink}`}>{NOEL_NOM[l]}</span>
+                      <span className={`mt-0.5 block text-[12.5px] ${mut}`}>{vehDispo[l]} véhicule{vehDispo[l] > 1 ? "s" : ""} en liste · {st.tires} tirée{st.tires > 1 ? "s" : ""}</span>
+                      <span aria-hidden="true" className={`mt-2.5 block h-[5px] overflow-hidden rounded-[3px] ${dark ? "bg-zinc-800" : "bg-[#E6E8E4]"}`}><span className="block h-full" style={{ width: `${st.total ? (st.tires / st.total) * 100 : 0}%`, background: NOEL_BALL[l] }} /></span>
+                    </span>
+                    <span className="text-right">
+                      <span className={`font-display block text-[40px] font-bold leading-none tabular-nums ${ink}`} style={{ fontStretch: "110%", letterSpacing: "-0.03em" }}>{st.reste}</span>
+                      <span className={`mt-1 block font-mono text-xs ${mut}`}>sur {st.total}</span>
+                    </span>
+                  </div>
+                );
+              })}
+            </section>
+            <section aria-label="Paliers" className={`rounded-xl border px-5 py-4 ${card}`}>
+              <h2 className={`mb-3 ${h2}`}>Paliers par couleur</h2>
+              <div className="space-y-3">
+                {["A", "B", "C"].map((l) => (
+                  <div key={l}>
+                    <div className={`mb-1.5 flex items-center gap-2 text-[12.5px] font-semibold ${ink}`}><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: NOEL_BALL[l] }} />{NOEL_NOM[l]}</div>
+                    <div className="space-y-1">
+                      {stock[l].paliers.map((p) => (
+                        <div key={p.montant} className="flex items-center gap-3 text-sm">
+                          <span className={`w-14 font-mono text-[13px] font-semibold ${ink}`}>{p.montant} €</span>
+                          <div className="flex flex-1 flex-wrap gap-0.5">{Array.from({ length: p.total }, (_, i) => <span key={i} className="h-2 w-2 rounded-full" style={i < p.tires ? { border: `1.5px solid ${dark ? "#4A5362" : "#C9CDC8"}`, boxSizing: "border-box" } : { background: NOEL_BALL[l] }} />)}</div>
+                          <span className={`w-12 text-right font-mono text-xs ${p.reste < 0 ? "font-bold text-[#D8343A]" : mut}`}>{p.reste}/{p.total}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className={`mt-3 text-xs ${mut}`}>Répartition recalculée d'après les véhicules disponibles (hors réservés) : {repart.A} rouges, {repart.B} argent, {repart.C} or.</div>
+            </section>
+            <section aria-label="Enregistrer une vente" className={`rounded-xl border px-5 pb-5 pt-[18px] ${card}`}>
+              <h2 className={`mb-2 ${h2}`}>Enregistrer une vente</h2>
+              <p className={`mb-3.5 text-[13px] leading-snug ${mut}`}>Choisissez le véhicule et le vendeur, puis tirez la boule au sort : la couleur découle de l'ancienneté du véhicule.</p>
+              <button type="button" onClick={() => setForm({})} className={`h-12 w-full rounded-lg text-[15px] font-semibold ${dark ? "bg-zinc-100 text-zinc-950 hover:bg-white" : "bg-stone-950 text-white hover:bg-stone-800"}`}>Nouvelle vente</button>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {view === "ventes" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <input className={`${inputCls} min-w-[180px] flex-1 sm:max-w-sm`} placeholder="Rechercher vendeur, véhicule…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select className={inputCls} value={fSite} onChange={(e) => setFSite(e.target.value)}><option value="">Tous les sites</option>{NOEL_SITES.map((x) => <option key={x}>{x}</option>)}</select>
+            <select className={inputCls} value={fListe} onChange={(e) => setFListe(e.target.value)}><option value="">Toutes couleurs</option>{["A", "B", "C"].map((x) => <option key={x} value={x}>{NOEL_NOM[x]}</option>)}</select>
+          </div>
+          {d.loading ? <div className={`py-8 text-center text-sm ${mut}`}>Chargement…</div> : !filtered.length ? (
+            <div className={`rounded-xl border border-dashed py-10 text-center text-sm ${dark ? "border-zinc-700" : "border-stone-300"} ${mut}`}>{d.ventes.length ? "Aucune vente pour ce filtre." : "Aucune vente enregistrée. L'opération démarre le 1er décembre."}</div>
+          ) : (
+            <div className={`overflow-hidden rounded-[10px] border ${card}`}>
+              {filtered.map((v) => (
+                <button key={v.id} type="button" onClick={() => setForm(v)} className={`flex w-full items-center gap-3 border-b px-5 py-3 text-left last:border-b-0 ${hr} ${dark ? "hover:bg-zinc-800/50" : "hover:bg-stone-50"} ${v.annule ? "opacity-60" : ""}`}>
+                  <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: NOEL_BALL[v.liste] || "#9AA2AF" }} />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-sm font-semibold ${ink} ${v.annule ? "line-through" : ""}`}>{v.vendeur} <span className={`font-normal ${mut}`}>· {v.type} · {v.site}</span></span>
+                    <span className={`block truncate text-xs ${mut}`}>{new Date(v.date_vente + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{v.vehicule ? ` · ${v.vehicule}` : ""}{v.annule && v.motif_annulation ? ` · annulée : ${v.motif_annulation}` : ""}</span>
+                  </span>
+                  <span className="hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold sm:flex">
+                    {v.financement && <span className={`rounded px-1.5 py-0.5 ${dark ? "bg-zinc-800 text-zinc-200" : "bg-stone-100 text-stone-700"}`}>Fin.</span>}
+                    {v.onecare && <span className={`rounded px-1.5 py-0.5 ${dark ? "bg-zinc-800 text-zinc-200" : "bg-stone-100 text-stone-700"}`}>OneCare</span>}
+                    {v.mise_route && <span className={`rounded px-1.5 py-0.5 ${dark ? "bg-zinc-800 text-zinc-200" : "bg-stone-100 text-stone-700"}`}>MAD</span>}
+                    {!v.dossier_complet && !v.annule && <span className={`rounded px-1.5 py-0.5 ${dark ? "bg-amber-500/15 text-amber-300" : "bg-[#FBF0D9] text-[#7A4F00]"}`}>Dossier</span>}
+                  </span>
+                  <span className={`w-16 shrink-0 text-right font-mono text-sm font-semibold ${v.montant == null ? mut : ink}`}>{v.montant == null ? "à tirer" : `${v.montant} €`}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === "primes" && (
+        <div className="space-y-3">
+          {!primes.length ? <div className={`rounded-xl border border-dashed py-10 text-center text-sm ${dark ? "border-zinc-700" : "border-stone-300"} ${mut}`}>Les primes par vendeur apparaîtront avec les premières ventes.</div> : primes.map((p) => (
+            <div key={p.nom} className={`rounded-xl border p-4 ${card}`}>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <div className={`text-[15px] font-bold ${ink}`}>{p.nom} <span className={`text-[13px] font-normal ${mut}`}>· {p.n} vente{p.n > 1 ? "s" : ""}{p.incomplets ? ` · ${p.incomplets} dossier${p.incomplets > 1 ? "s" : ""} à compléter` : ""}</span></div>
+                <div className={`text-sm ${mut}`}>brut {noelEuro(p.brut)} → <b className={`font-display text-lg ${ink}`}>{noelEuro(p.net)}</b> net estimé</div>
+              </div>
+              <div className="grid gap-2 md:grid-cols-2">
+                {["VN", "VO"].filter((g) => p.groupes[g].n).map((g) => {
+                  const x = p.groupes[g];
+                  return (
+                    <div key={g} className={`rounded-lg border p-2.5 ${hr}`}>
+                      <div className={`mb-1.5 flex justify-between text-xs ${mut}`}><span className="font-bold">{g === "VN" ? "VN + VD" : "VO"} · {x.n} vente{x.n > 1 ? "s" : ""}</span><span className="font-mono">{noelEuro(x.brut)}{x.abattement ? ` −${x.abattement} % = ${noelEuro(x.net)}` : ""}</span></div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {NOEL_CRITERES.map(([k, lab]) => {
+                          const ok = !x.manque.includes(k);
+                          return <span key={k} className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${ok ? (dark ? "bg-emerald-500/15 text-emerald-300" : "bg-[#E3F5EC] text-[#0C6B47]") : dark ? "bg-red-500/15 text-red-300" : "bg-[#FBE4E5] text-[#A3191F]"}`}>{ok ? "✓" : "✗"} {lab} {x.taux[k]} % / {NOEL_OBJECTIFS[g][k]} %</span>;
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <div className={`text-xs ${mut}`}>Estimation : les abattements s'additionnent (à confirmer) et les primes ne tiennent pas compte des dossiers incomplets à la livraison.</div>
+        </div>
+      )}
+
+      {view === "vehicules" && (
+        <div className="rounded-[14px] bg-[#17130f] p-4 text-[#f4ead8] sm:p-5"><NoelVehicules dark={true} d={d} showToast={showToast} /></div>
+      )}
+
+      {view === "regles" && (
+        <section className={`space-y-2.5 rounded-xl border p-5 text-sm leading-relaxed ${card} ${dark ? "text-zinc-300" : "text-stone-700"}`}>
+          <div><b className={ink}>Principe :</b> chaque vente VN, VD ou VO du 1er au 31 décembre fait gagner une boule (5 à 180 €). 160 boules réparties entre rouges (5-20 €), argent (30-50 €) et or (60-180 €) au prorata des véhicules disponibles de chaque couleur dans la liste.</div>
+          <div><b className={ink}>Objectifs :</b> VN financement 45 % · OneCare 20 % · mise à la route 65 %. VO financement 25 % · OneCare 30 % · mise à la route 55 %. Objectif manqué : −25 % (financement), −25 % (OneCare), −10 % (mise à la route).</div>
+          <div><b className={ink}>Dossier complet à la livraison</b> sinon la prime est annulée. <b className={ink}>La boule s'autodétruit</b> en cas de dépassement d'opération (VN/VD) ou de remise supérieure à la mise à disposition complète (VO).</div>
+          <div className={`text-xs ${mut}`}>Hypothèses de l'outil : 1 vente = 1 boule ; les VD comptent avec les VN ; abattements additionnés ; une vente annulée garde sa boule tirée (stock) mais ne compte pas pour les primes.</div>
+        </section>
+      )}
+
+      {form && <NoelVenteForm dark={true} initial={form.id ? form : null} stock={stock} vehicules={d.vehicules} vendeurNames={vendeurNames} onSave={save} onDelete={del} onClose={() => setForm(null)} />}
+      <NoelStyles />
+      <NoelCelebration info={celebrate} onDone={() => setCelebrate(null)} />
+    </div>
+  );
+}
+
+function NoelTab({ dark, vendeursList, showToast }) {
+  const [fete, setFete] = useState(false);
+  if (fete) return <NoelFete vendeursList={vendeursList} showToast={showToast} onClose={() => setFete(false)} />;
+  return <NoelSobre dark={dark} vendeursList={vendeursList} showToast={showToast} onFete={() => setFete(true)} />;
 }
 
 function NoelVehicules({ dark, d, showToast }) {
@@ -15108,7 +15612,7 @@ function LivraisonCardPremium({ dark, l, today, canPrep, onOpen, onPatch }) {
   const tomorrow = marketingAddDays(today, 1);
   const type = l.type_vehicule || "VN";
   const notReady = l.etape !== "pret" && l.date_livraison >= today && l.date_livraison <= tomorrow;
-  const accent = l.etape === "pret" ? "bg-emerald-500" : l.etape === "interieur_ok" ? "bg-sky-400" : l.etape === "meca_ok" ? "bg-yellow-400" : dark ? "bg-zinc-700" : "bg-stone-300";
+  const accent = livStatus(l.etape || "a_faire", dark).bar;
   const surface = dark ? "border-zinc-800 bg-zinc-900/60 hover:border-zinc-700" : "border-stone-200 bg-white shadow-sm hover:shadow-md";
   const fields = [
     ["N° commande", l.no_commande], ["N° de série", l.n_serie], ["Immatriculation", l.immat], ["Kilométrage", l.kms && `${l.kms} km`],
@@ -15188,12 +15692,19 @@ function livFerie(iso) {
   };
   return names[iso] || "";
 }
-const LIV_STEP_BAR = { a_faire: "bg-[#A8A29E]", meca_ok: "bg-[#CA8A04]", interieur_ok: "bg-[#0284C7]", pret: "bg-[#16A34A]" };
+const LIV_STEP_BAR = { a_faire: "bg-[#D8343A]", meca_ok: "bg-[#E39A12]", interieur_ok: "bg-[#E39A12]", pret: "bg-[#17A06B]" };
 function livStepText(key, dark) {
   if (key === "pret") return dark ? "text-emerald-300" : "text-emerald-800";
   if (key === "interieur_ok") return dark ? "text-sky-300" : "text-sky-800";
   if (key === "meca_ok") return dark ? "text-yellow-300" : "text-yellow-800";
   return dark ? "text-zinc-400" : "text-stone-500";
+}
+
+// Statut de préparation → pastille (point + libellé), barre latérale. Rouge = à faire, ambre = en cours, vert = prêt.
+function livStatus(key, dark) {
+  if (key === "pret") return { bar: "bg-[#17A06B]", dot: "bg-[#17A06B]", pill: dark ? "bg-emerald-500/15 text-emerald-300" : "bg-[#E3F5EC] text-[#0C6B47]" };
+  if (key === "interieur_ok" || key === "meca_ok") return { bar: "bg-[#E39A12]", dot: "bg-[#E39A12]", pill: dark ? "bg-amber-500/15 text-amber-300" : "bg-[#FBF0D9] text-[#7A4F00]" };
+  return { bar: "bg-[#D8343A]", dot: "bg-[#D8343A]", pill: dark ? "bg-red-500/15 text-red-300" : "bg-[#FBE4E5] text-[#A3191F]" };
 }
 
 // Carte d'une livraison dans la colonne d'un jour (agenda de la semaine).
@@ -15202,6 +15713,7 @@ function LivraisonCardColonne({ dark, l, today, onOpen }) {
   const tomorrow = marketingAddDays(today, 1);
   const type = l.type_vehicule || "VN";
   const step = Math.max(0, LIV_PREPA.findIndex(([k]) => k === (l.etape || "a_faire")));
+  const st = livStatus(l.etape || "a_faire", dark);
   const notReady = l.etape !== "pret" && l.date_livraison >= today && l.date_livraison <= tomorrow;
   const lines = [
     l.accessoires,
@@ -15211,31 +15723,30 @@ function LivraisonCardColonne({ dark, l, today, onOpen }) {
     l.sous_traiter && `Sous-traiter : ${l.sous_traiter}`,
   ].filter(Boolean);
   return (
-    <button type="button" onClick={() => onOpen(l)} className={`flex w-full flex-col gap-1.5 rounded-2xl border p-3 text-left transition-shadow hover:shadow-md ${dark ? "border-zinc-800 bg-zinc-900/70 hover:border-zinc-700" : "border-stone-200 bg-white shadow-sm"}`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className={`text-lg font-bold tabular-nums tracking-tight ${s.title}`}>{livNormHeure(l.heure) || "—"}</span>
-        <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${livTypeTone(type, dark)}`}>{type}</span>
-      </div>
-      <div className={`text-[15px] font-semibold leading-tight ${s.title}`}>{l.modele || "Modèle à renseigner"}</div>
-      <div className={`text-xs leading-snug ${s.muted}`}>{l.client || "Client à renseigner"}{l.vendeur ? ` · ${l.vendeur}` : ""}</div>
+    <button type="button" onClick={() => onOpen(l)} className={`relative flex w-full flex-col rounded-[9px] border py-3 pl-4 pr-3 text-left transition-colors ${dark ? "border-zinc-800 bg-zinc-900 hover:border-zinc-600" : "border-stone-200 bg-white hover:border-stone-400"}`}>
+      <span aria-hidden="true" className={`absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-r-sm ${st.bar}`} />
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="flex items-baseline gap-2">
+          <span className={`font-mono text-[13px] font-semibold normal-case tabular-nums ${s.title}`}>{livNormHeure(l.heure) || "—"}</span>
+          <span className={`rounded px-1.5 py-px text-[10.5px] font-bold uppercase tracking-wider ${livTypeTone(type, dark)}`}>{type}</span>
+        </span>
+        {l.vendeur && <span className={`truncate text-xs ${s.muted}`}>{l.vendeur}</span>}
+      </span>
+      <span className={`mt-2 block text-[15px] font-bold leading-tight tracking-tight ${s.title}`}>{l.client || "Client à renseigner"}</span>
+      <span className={`mt-0.5 block text-[12.5px] ${s.muted}`}>{l.modele || "Modèle à renseigner"}</span>
       {lines.length > 0 && (
-        <div className={`space-y-0.5 text-xs leading-snug ${dark ? "text-zinc-300" : "text-stone-700"}`}>
-          {lines.map((t, i) => <div key={i} className="break-words">{t}</div>)}
-        </div>
+        <span className={`mt-2 block space-y-0.5 border-t pt-2 text-xs leading-snug ${dark ? "border-zinc-800 text-zinc-300" : "border-stone-200 text-stone-700"}`}>
+          {lines.map((t, i) => <span key={i} className="block break-words">{t}</span>)}
+        </span>
       )}
-      {(l.paiement || (type === "VN" && l.champagne_pris_le)) && (
-        <div className="flex flex-wrap items-center gap-1">
-          {l.paiement && <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${livPaiementTone(l.paiement, dark)}`}>{l.paiement}</span>}
-          {type === "VN" && l.champagne_pris_le && <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${dark ? "bg-emerald-500/15 text-emerald-300" : "bg-emerald-50 text-emerald-700"}`}>Champagne pris</span>}
-        </div>
-      )}
-      <div className="mt-0.5 flex gap-1" aria-hidden="true">
-        {LIV_PREPA.map(([k], i) => <span key={k} className={`h-[5px] flex-1 rounded-full ${i <= step ? LIV_STEP_BAR[l.etape || "a_faire"] : dark ? "bg-zinc-800" : "bg-stone-200"}`} />)}
-      </div>
-      <div className={`flex items-center justify-between gap-2 text-[11px] font-bold ${livStepText(l.etape || "a_faire", dark)}`}>
-        <span>{LIV_PREPA[step][1]}</span>
-        {notReady && <span className={`rounded-full px-1.5 py-0.5 ${dark ? "bg-rose-500/20 text-rose-300" : "bg-rose-100 text-rose-700"}`}>Non prête</span>}
-      </div>
+      <span className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <span className={`inline-flex items-center gap-1.5 rounded-[5px] py-[3px] pl-[7px] pr-[9px] text-xs font-semibold ${st.pill}`}>
+          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />{LIV_PREPA[step][1]}
+        </span>
+        {notReady && <span className={`rounded-[5px] px-1.5 py-[3px] text-[11px] font-bold ${dark ? "bg-rose-500/20 text-rose-300" : "bg-rose-100 text-rose-700"}`}>Non prête</span>}
+        {l.paiement && <span className={`rounded-[5px] px-1.5 py-[3px] text-[11px] font-semibold ${livPaiementTone(l.paiement, dark)}`}>{l.paiement}</span>}
+        {type === "VN" && l.champagne_pris_le && <span className={`rounded-[5px] px-1.5 py-[3px] text-[11px] font-semibold ${dark ? "bg-emerald-500/15 text-emerald-300" : "bg-emerald-50 text-emerald-700"}`}>Champagne pris</span>}
+      </span>
     </button>
   );
 }
@@ -15389,6 +15900,8 @@ function LivraisonTab({ dark, droit, vehicles, vendeursList, canUndoChampagne, s
   const visibleDays = weekDays.filter((d, i) => i < 6 || (byDay.get(d) || []).length > 0);
   const weekRows = weekDays.flatMap((d) => byDay.get(d) || []);
   const ready = weekRows.filter((r) => r.etape === "pret").length;
+  const toStart = weekRows.filter((r) => !r.etape || r.etape === "a_faire").length;
+  const inProgress = weekRows.length - ready - toStart;
 
   const openRow = (l) => setOpen({ id: l.id, mode: "view" });
   const newAt = (date) => setOpen({ mode: "edit", initial: { date_livraison: date, type_vehicule: typeFilter || "VN", etape: "a_faire" } });
@@ -15405,37 +15918,46 @@ function LivraisonTab({ dark, droit, vehicles, vendeursList, canUndoChampagne, s
   }
   const seg = (on) => `rounded-lg px-2.5 py-1 text-sm font-semibold ${on ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`;
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className={`text-[26px] font-semibold leading-8 tracking-tight ${dark ? "text-zinc-50" : "text-stone-900"}`}>En livraison</h1>
-        <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${dark ? "border-blue-400/40 bg-blue-400/10 text-blue-300" : "border-blue-300 bg-blue-50 text-blue-700"}`}>Ford St-Lô</span>
-        {canEdit && <button type="button" onClick={() => newAt(today > weekDays[5] || today < monday ? monday : today)} className={`${s.primaryBtn} ml-auto`}>Nouvelle livraison</button>}
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <div className={`mb-2 font-mono text-[11.5px] uppercase tracking-[0.12em] ${dark ? "text-zinc-500" : "text-stone-500"}`}>Semaine {livWeekNumber(monday)} · {marketingFrDate(monday)} – {marketingFrDate(marketingAddDays(monday, 5))}</div>
+          <h1 className={`font-display text-[32px] font-extrabold leading-none sm:text-[44px] ${dark ? "text-zinc-50" : "text-stone-900"}`}>En livraison</h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Semaine précédente" onClick={() => setMonday(marketingAddDays(monday, -7))} className={`flex h-10 w-10 items-center justify-center rounded-lg border ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800" : "border-stone-200 bg-white text-stone-900 hover:bg-stone-50"}`}><ChevronLeft size={15} /></button>
+          <button type="button" onClick={() => setMonday(livMonday(today))} className={`h-10 rounded-lg border px-4 text-sm font-semibold ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800" : "border-stone-200 bg-white text-stone-900 hover:bg-stone-50"}`}>Cette semaine</button>
+          <button type="button" aria-label="Semaine suivante" onClick={() => setMonday(marketingAddDays(monday, 7))} className={`flex h-10 w-10 items-center justify-center rounded-lg border ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800" : "border-stone-200 bg-white text-stone-900 hover:bg-stone-50"}`}><ChevronRight size={15} /></button>
+          {canEdit && <button type="button" onClick={() => newAt(today > weekDays[5] || today < monday ? monday : today)} className={`flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold ${dark ? "bg-zinc-100 text-zinc-950 hover:bg-white" : "bg-stone-950 text-white hover:bg-stone-800"}`}><Plus size={15} />Planifier</button>}
+        </div>
       </div>
       {droit === "lecture" && (
-        <div role="status" className={`rounded-xl border px-3 py-2 text-sm font-medium ${dark ? "border-sky-500/40 bg-sky-500/10 text-sky-200" : "border-sky-300 bg-sky-50 text-sky-800"}`}>
+        <div role="status" className={`rounded-lg border px-3 py-2 text-sm font-medium ${dark ? "border-sky-500/40 bg-sky-500/10 text-sky-200" : "border-sky-300 bg-sky-50 text-sky-800"}`}>
           Lecture seule — la saisie est assurée par le secrétariat et la direction du site.
         </div>
       )}
+      {!found && (
+        <section aria-label="Synthèse" className={`grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border lg:grid-cols-4 ${dark ? "border-zinc-800 bg-zinc-800" : "border-stone-200 bg-stone-200"}`}>
+          {[
+            ["Livraisons prévues", weekRows.length, dark ? "text-zinc-50" : "text-stone-900"],
+            ["Prêtes", ready, dark ? "text-emerald-300" : "text-[#0C6B47]"],
+            ["En préparation", inProgress, dark ? "text-amber-300" : "text-[#7A4F00]"],
+            ["À lancer", toStart, dark ? "text-red-300" : "text-[#A3191F]"],
+          ].map(([label, value, ink]) => (
+            <div key={label} className={`px-5 pb-4 pt-[18px] ${dark ? "bg-zinc-900" : "bg-white"}`}>
+              <div className={`text-[11px] font-semibold uppercase tracking-widest ${dark ? "text-zinc-400" : "text-stone-500"}`}>{label}</div>
+              <div className={`font-display mt-2 text-[34px] font-bold leading-none tabular-nums lg:text-[38px] ${ink}`} style={{ fontStretch: "110%", letterSpacing: "-0.03em" }}>{value}</div>
+            </div>
+          ))}
+        </section>
+      )}
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <div className={`flex items-center gap-1 rounded-xl border p-1 ${dark ? "border-zinc-800 bg-zinc-900/60" : "border-stone-200 bg-white"}`}>
-          <button type="button" aria-label="Semaine précédente" onClick={() => setMonday(marketingAddDays(monday, -7))} className={`rounded-lg p-1.5 ${dark ? "hover:bg-zinc-800" : "hover:bg-stone-100"}`}><ChevronLeft size={16} /></button>
-          <div className={`min-w-[170px] px-2 text-center font-semibold ${s.title}`}>Semaine {livWeekNumber(monday)} · {marketingFrDate(monday)} – {marketingFrDate(marketingAddDays(monday, 5))}</div>
-          <button type="button" aria-label="Semaine suivante" onClick={() => setMonday(marketingAddDays(monday, 7))} className={`rounded-lg p-1.5 ${dark ? "hover:bg-zinc-800" : "hover:bg-stone-100"}`}><ChevronRight size={16} /></button>
-        </div>
-        <button type="button" onClick={() => setMonday(livMonday(today))} className={s.ghostBtn}>Aujourd'hui</button>
-        <div className={`flex items-center gap-1 rounded-xl border p-1 ${dark ? "border-zinc-800 bg-zinc-900/60" : "border-stone-200 bg-white"}`} role="group" aria-label="Filtrer par type">
+        <div className={`flex items-center gap-1 rounded-lg border p-1 ${dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white"}`} role="group" aria-label="Filtrer par type">
           {[["", "Tous"], ...LIV_TYPES.map((t) => [t, t])].map(([k, l]) => (
             <button key={k || "all"} type="button" onClick={() => setTypeFilter(k)} className={seg(typeFilter === k)}>{l}</button>
           ))}
         </div>
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher dans tout l'historique (client, n° commande, série…)" className={`${s.input} !w-full sm:!w-80`} aria-label="Rechercher une livraison" />
-        {!found && (
-          <div className={`ml-auto flex flex-wrap gap-x-4 gap-y-1 text-[13px] ${s.muted}`}>
-            <span><b className={`text-base ${s.title}`}>{weekRows.length}</b> livraison{weekRows.length > 1 ? "s" : ""}</span>
-            <span><b className={`text-base ${dark ? "text-emerald-300" : "text-emerald-700"}`}>{ready}</b> prête{ready > 1 ? "s" : ""}</span>
-            <span><b className={`text-base ${dark ? "text-amber-300" : "text-amber-700"}`}>{weekRows.length - ready}</b> à préparer</span>
-          </div>
-        )}
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher dans tout l'historique (client, n° commande, série…)" className={`${s.input} !h-10 !w-full sm:!w-96`} aria-label="Rechercher une livraison" />
       </div>
 
       {data.loading ? (
@@ -15453,24 +15975,21 @@ function LivraisonTab({ dark, droit, vehicles, vendeursList, canUndoChampagne, s
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ "--n": visibleDays.length }}>
+          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-3 xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ "--n": visibleDays.length }}>
             {visibleDays.map((d) => {
               const list = byDay.get(d) || [];
               const isToday = d === today;
               const ferie = livFerie(d);
               return (
-                <div key={d} className="flex min-w-0 flex-col gap-2.5">
-                  <div className={`flex items-baseline justify-between gap-2 rounded-xl border px-3 py-2.5 ${isToday ? "border-blue-700 bg-blue-700 text-white" : dark ? "border-zinc-800 bg-zinc-900/60 text-zinc-100" : "border-stone-200 bg-white text-stone-900"}`}>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-[13px] font-semibold uppercase tracking-wider">{dayShort(d)}</span>
-                      <span className="text-2xl font-bold leading-none">{Number(d.slice(8))}</span>
-                    </div>
-                    <span className="text-xs font-medium opacity-90">{list.length ? `${list.length} livraison${list.length > 1 ? "s" : ""}` : ""}</span>
+                <div key={d} className="flex min-w-0 flex-col gap-2">
+                  <div className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 ${isToday ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "bg-zinc-800 text-zinc-100" : "bg-[#E6E8E4] text-stone-900"}`}>
+                    <span className="text-xs font-bold uppercase tracking-widest">{new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long" })}</span>
+                    <span className="font-mono text-xs">{d.slice(8)}/{d.slice(5, 7)}</span>
                   </div>
                   {ferie && <div className={`rounded-xl border border-dashed px-3 py-3 text-center text-[13px] ${dark ? "border-zinc-700 bg-zinc-900/40 text-zinc-400" : "border-stone-300 bg-stone-50 text-stone-600"}`}>{ferie} — férié</div>}
                   {list.map((l) => <LivraisonCardColonne key={l.id} dark={dark} l={l} today={today} onOpen={openRow} />)}
-                  {!ferie && list.length === 0 && <div className={`rounded-xl border border-dashed px-3 py-4 text-center text-[13px] ${dark ? "border-zinc-800 text-zinc-600" : "border-stone-200 text-stone-400"}`}>Aucune livraison</div>}
-                  {canEdit && <button type="button" onClick={() => newAt(d)} className={`rounded-lg py-1 text-xs font-semibold ${dark ? "text-blue-300 hover:bg-blue-500/10" : "text-blue-700 hover:bg-blue-50"}`}>+ Ajouter</button>}
+                  {!ferie && list.length === 0 && <div className={`rounded-[9px] border border-dashed px-3 py-4 text-center text-[13px] ${dark ? "border-zinc-800 text-zinc-600" : "border-stone-300 text-stone-500"}`}>Aucune livraison</div>}
+                  {canEdit && <button type="button" onClick={() => newAt(d)} className={`rounded-lg py-1.5 text-xs font-semibold ${dark ? "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100" : "text-stone-500 hover:bg-stone-200/60 hover:text-stone-900"}`}>+ Ajouter</button>}
                 </div>
               );
             })}
@@ -16543,7 +17062,7 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen w-full font-sans ${dark ? "bg-zinc-950 text-zinc-200" : "bg-stone-50 text-stone-800"}`}
+      className={`min-h-screen w-full font-sans ${dark ? "dark bg-zinc-950 text-zinc-200" : "bg-stone-50 text-stone-800"}`}
     >
       <style>{`
         @keyframes plFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
@@ -16587,7 +17106,7 @@ export default function App() {
             <p className={`mb-4 mt-1 text-sm ${dark ? "text-zinc-500" : "text-stone-400"}`}>
               Votre compte ({authEmail}) n'est relié à aucun profil vendeur. Demandez à un administrateur de renseigner votre email dans l'onglet Vendeurs.
             </p>
-            <button onClick={handleLogout} className="pl-interactive w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-500">
+            <button onClick={handleLogout} className="pl-interactive w-full rounded-lg bg-stone-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-stone-800">
               Se déconnecter
             </button>
           </div>
@@ -16704,7 +17223,7 @@ export default function App() {
               <LivraisonTab dark={dark} droit={livraisonDroit} vehicles={vehicles} vendeursList={vendeursList} canUndoChampagne={isSuperAdmin(vendorName)} showToast={showToast} />
             ) : null
           ) : tab === "noel" ? (
-            noelMember ? <NoelTab vendeursList={vendeursList} showToast={showToast} onClose={() => setTab("vehicules")} /> : null
+            noelMember ? <NoelTab dark={dark} vendeursList={vendeursList} showToast={showToast} /> : null
           ) : tab === "marketing" ? (
             canMarketing ? (
               <MarketingTab dark={dark} me={marketingMe || vendorName} readOnly={marketingReadOnly_} sites={marketingAccess.sites} budgetSites={marketingAccess.budgetSites} extraPeople={marketingExtraPeople} showToast={showToast} />
@@ -16714,13 +17233,7 @@ export default function App() {
           ) : tab === "dashboard" ? (
             <div className="space-y-8">
               <DashboardSection dark={dark} icon={Info} title="Vue d'ensemble">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                  <KPICard dark={dark} label="Total" value={dashboardStats.total} onClick={() => goToVehicles({ statut: "all" })} />
-                  <KPICard dark={dark} label="Disponibles" value={dashboardStats.disponibles} onClick={() => goToVehicles({ statut: "disponible" })} />
-                  <KPICard dark={dark} label="Réservés" value={dashboardStats.reserves} onClick={() => goToVehicles({ statut: "reserve" })} />
-                  <KPICard dark={dark} label="Vendus" value={dashboardStats.vendus} onClick={() => goToVehicles({ statut: "vendu" })} />
-                  <KPICard dark={dark} label="HS" value={dashboardStats.hsCount} onClick={() => goToVehicles({ statut: "hs" })} />
-                </div>
+                <DashboardHero dark={dark} stats={dashboardStats} vehicles={visibleVehicles} onGo={goToVehicles} />
                 <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
                   <KPICard dark={dark} size="sm" label="VP" value={dashboardStats.vp} onClick={() => goToVehicles({ vu: "vp" })} />
                   <KPICard dark={dark} size="sm" label="VU" value={dashboardStats.vu} onClick={() => goToVehicles({ vu: "vu" })} />
@@ -16792,7 +17305,7 @@ export default function App() {
                   >
                     {it.label}
                     {it.count > 0 && (
-                      <span className={`flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${dossiersSubTab === it.id ? "bg-white/25 text-white" : dark ? "bg-zinc-800 text-zinc-400" : "bg-stone-100 text-stone-500"}`}>
+                      <span className={`flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${dossiersSubTab === it.id ? (dark ? "bg-zinc-950/15 text-zinc-950" : "bg-white/25 text-white") : dark ? "bg-zinc-800 text-zinc-400" : "bg-stone-100 text-stone-500"}`}>
                         {it.count}
                       </span>
                     )}
@@ -16802,7 +17315,7 @@ export default function App() {
 
               {dossiersSubTab === "dossiers" ? (
                 dossiers.length > 0 ? (
-                  <DossierList dark={dark} dossiers={dossiers} onExport={exportDossiersToExcel} />
+                  <DossierList dark={dark} dossiers={dossiers} onExport={exportDossiersToExcel} onOpenVehicle={openInVehicules} />
                 ) : (
                   <EmptyState
                     dark={dark}

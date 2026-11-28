@@ -1,6 +1,7 @@
 // ParcLive design system (refonte du 28/11/2026) — une seule source pour la palette, les polices, les rayons et les ombres.
 const path = require("node:path");
 module.exports = {
+  darkMode: "class",
   content: [path.join(__dirname, "app.jsx")],
   theme: {
     extend: {
