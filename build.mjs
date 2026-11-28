@@ -3,7 +3,7 @@
 //   npm install && npm run build
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync, existsSync, cpSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const html = readFileSync("index.html", "utf8");
@@ -49,18 +49,23 @@ rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist/fonts", { recursive: true });
 
 // ---- styles: Tailwind compiled once (no more runtime CDN script) + self-hosted Inter ----
-for (const f of ["inter-latin-wght-normal.woff2", "inter-latin-ext-wght-normal.woff2"]) {
-  copyFileSync(`node_modules/@fontsource-variable/inter/files/${f}`, `dist/fonts/${f}`);
-}
+const FONT_FILES = [
+  ["archivo", "archivo-latin-wdth-normal.woff2"],
+  ["archivo", "archivo-latin-ext-wdth-normal.woff2"],
+  ["jetbrains-mono", "jetbrains-mono-latin-wght-normal.woff2"],
+];
+for (const [pkg, f] of FONT_FILES) copyFileSync(`node_modules/@fontsource-variable/${pkg}/files/${f}`, `dist/fonts/${f}`);
 execFileSync("node_modules/.bin/tailwindcss", ["-c", "tailwind.config.cjs", "-i", "styles.src.css", "-o", "dist/styles.tmp.css", "--minify"], { stdio: "pipe" });
 const css = readFileSync("dist/styles.tmp.css", "utf8");
 rmSync("dist/styles.tmp.css");
 const cssName = `styles.${createHash("sha256").update(css).digest("hex").slice(0, 10)}.css`;
 writeFileSync(`dist/${cssName}`, css);
-swap(/<!-- Tailwind[\s\S]*?-->\s*<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/, `<link rel="preload" href="./fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />\n<link rel="stylesheet" href="./${cssName}" />`, "the Tailwind CDN <script>");
+swap(/<!-- Tailwind[\s\S]*?-->\s*<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/, `<link rel="preload" href="./fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />\n<link rel="stylesheet" href="./${cssName}" />`, "the Tailwind CDN <script>");
 
 writeFileSync(`dist/${jsName}`, code);
 writeFileSync("dist/index.html", out);
 if (existsSync(".nojekyll")) copyFileSync(".nojekyll", "dist/.nojekyll");
 if (existsSync("noel.html")) copyFileSync("noel.html", "dist/noel.html"); // page festive autonome (voir noel.html)
+// l'ancien design (figé au 28/11/2026), gardé accessible à /ancien/ pour pouvoir y revenir
+if (existsSync("ancien")) cpSync("ancien", "dist/ancien", { recursive: true });
 console.log(`build ok: dist/${jsName} (${(code.length / 1024).toFixed(0)} KB JS) + dist/${cssName} (${(css.length / 1024).toFixed(0)} KB CSS)`);

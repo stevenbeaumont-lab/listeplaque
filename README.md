@@ -89,3 +89,8 @@ Les vendeurs s'ajoutent ensuite depuis l'onglet, section « Gestion » (le vende
 <!-- retry 1783328275 -->
 
 Suivi complet : un client revenu plusieurs fois forme une **affaire** (RDV n°1, n°2…) ; le vendeur (ou l'administrateur) planifie « la suite » d'un rendez-vous honoré/absent. Vue **Pipeline** (Planifié → À saisir → En cours → À relancer → Vendu / Perdu), journal de contact (appel, SMS, e-mail, visite, note), **planning** des vendeurs (jours de repos + absences, section Gestion) : alerte à la création, relances reportées au premier jour de présence. Le sélecteur de vendeur se filtre aux premières lettres. Ré-exécuter `sql/rdv.sql` pour ces tables (relançable).
+
+## Retour à l'ancien design
+
+Le design précédent (avant la refonte de novembre 2026) reste servi tel quel sous `/ancien/` (dossier `ancien/`, copié dans `dist/` par `build.mjs`). Il partage les mêmes données et la même session.
+Pour revenir au code d'avant la refonte : commit `f11b604`.

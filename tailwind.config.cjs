@@ -1,27 +1,29 @@
-// ParcLive design system — one place for the palette, type, radii and shadows.
+// ParcLive design system (refonte du 28/11/2026) — une seule source pour la palette, les polices, les rayons et les ombres.
 const path = require("node:path");
 module.exports = {
   content: [path.join(__dirname, "app.jsx")],
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Inter Variable"', "Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
-        display: ['"Inter Variable"', "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+        sans: ['"Archivo Variable"', "Archivo", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        display: ['"Archivo Variable"', "Archivo", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ['"JetBrains Mono Variable"', '"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       colors: {
-        // Light theme neutrals: cool, quiet greys (page = 50, surfaces = white, hairlines = 200)
-        stone: { 50: "#f7f8fa", 100: "#f1f3f6", 200: "#e5e8ed", 300: "#d0d5dd", 400: "#98a2b3", 500: "#667085", 600: "#475467", 700: "#344054", 800: "#1d2939", 900: "#101828", 950: "#0b1220" },
-        // Dark theme neutrals: deep blue-graphite instead of flat black
-        zinc: { 50: "#f5f7fa", 100: "#e9edf3", 200: "#d7dde7", 300: "#b9c2d0", 400: "#8f9bb0", 500: "#667389", 600: "#475368", 700: "#2f394b", 800: "#202838", 900: "#151b27", 950: "#0b0f17" },
+        // Thème clair : papier chaud (50), surfaces blanches, filets (200), encre (900/950)
+        stone: { 50: "#f1f2f0", 100: "#e8eae6", 200: "#dde0dc", 300: "#c9cdc8", 400: "#8a93a3", 500: "#5f6877", 600: "#4d5663", 700: "#3f4753", 800: "#1e2530", 900: "#12161c", 950: "#0b0e13" },
+        // Thème sombre : encre bleutée (950 = fond du menu et de l'écran sombre)
+        zinc: { 50: "#f2f4f7", 100: "#e6e9ee", 200: "#d2d7df", 300: "#b6becc", 400: "#8a93a3", 500: "#6b7585", 600: "#4a5362", 700: "#2a3140", 800: "#1e2530", 900: "#151a22", 950: "#0b0e13" },
+        // Bleu Ford : le seul accent (actions, élément actif, liens)
+        blue: { 50: "#eff5ff", 100: "#deeaff", 200: "#bfd6ff", 300: "#93b8ff", 400: "#6aa3ff", 500: "#3f7deb", 600: "#2a6be0", 700: "#1f5fd6", 800: "#184baa", 900: "#143d87", 950: "#0e2757" },
       },
-      borderRadius: { lg: "0.5rem", xl: "0.75rem", "2xl": "0.875rem" },
+      borderRadius: { lg: "0.5rem", xl: "0.625rem", "2xl": "0.75rem" },
       boxShadow: {
-        sm: "0 1px 2px rgba(16,24,40,0.05)",
-        DEFAULT: "0 1px 3px rgba(16,24,40,0.07), 0 1px 2px rgba(16,24,40,0.04)",
-        md: "0 4px 12px -2px rgba(16,24,40,0.08), 0 2px 4px -2px rgba(16,24,40,0.04)",
-        lg: "0 12px 28px -6px rgba(16,24,40,0.14), 0 4px 8px -4px rgba(16,24,40,0.06)",
-        xl: "0 24px 48px -12px rgba(16,24,40,0.22)",
+        sm: "0 1px 0 rgba(11,14,19,0.04)",
+        DEFAULT: "0 1px 2px rgba(11,14,19,0.06)",
+        md: "0 4px 12px -2px rgba(11,14,19,0.10), 0 2px 4px -2px rgba(11,14,19,0.05)",
+        lg: "0 12px 28px -6px rgba(11,14,19,0.18), 0 4px 8px -4px rgba(11,14,19,0.08)",
+        xl: "0 24px 48px -12px rgba(11,14,19,0.28)",
       },
     },
   },

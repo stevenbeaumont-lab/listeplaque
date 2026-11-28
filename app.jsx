@@ -5,7 +5,7 @@ import {
   Car, Truck, Search, Bell, Sun, Moon, RefreshCw,
   Upload, X, ChevronRight, User, AlertTriangle,
   RotateCcw, FileSpreadsheet, Zap, SlidersHorizontal, CheckCircle2,
-  CalendarClock, History, Info, Trash2, Plus, Download, Lock, Bookmark, Layers, Users, TrendingUp, List, LayoutGrid, FileText, Settings, ArrowRightLeft, Trophy, MessageSquare, FolderOpen, Target, Megaphone, ChevronLeft, Check, Repeat, Flag, BellRing, Sparkles, Paperclip, ExternalLink, Phone, CalendarPlus, Printer, Copy, Pencil, MapPin, TreePine, Gift,
+  CalendarClock, History, Info, Trash2, Plus, Download, Lock, Bookmark, Layers, Users, TrendingUp, List, LayoutGrid, FileText, Settings, ArrowRightLeft, Trophy, MessageSquare, FolderOpen, Target, Megaphone, ChevronLeft, Check, Repeat, Flag, BellRing, Sparkles, Paperclip, ExternalLink, Phone, CalendarPlus, Printer, Copy, Pencil, MapPin, TreePine, Gift, MoreHorizontal,
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -740,9 +740,46 @@ function StatusBadge({ vehicle, dark }) {
   const meta = STATUS_META[vehicle.baseStatus];
   const label = vehicle.baseStatus === "reserve" && vehicle.reservation?.statut ? vehicle.reservation.statut : meta.label;
   return (
-    <span title={label} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${dark ? meta.bgDark + " " + meta.textDark : meta.bg + " " + meta.text}`}>
+    <span title={label} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md py-1 pl-2 pr-2.5 text-[12.5px] font-semibold ${dark ? meta.bgDark + " " + meta.textDark : meta.bg + " " + meta.text}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
       {label}
+    </span>
+  );
+}
+
+// Couleur du véhicule → pastille (d'après le nom de la teinte Ford)
+function colorSwatchHex(color) {
+  const c = stripAccents((color || "").toLowerCase());
+  const rules = [
+    [/blanc|white|polar|frozen|star|oxford/, "#EEF0F2"], [/noir|black|agate|shadow|onyx|panther/, "#171A1F"],
+    [/argent|silver|moondust|lunar/, "#B8BEC6"], [/gris|grey|gray|magnetic|carbone|sable|lead|iconic/, "#8D949E"],
+    [/bleu|blue|conquer|lagon|desert|cruise|azur/, "#2D4A6B"], [/rouge|red|ruby|rapid|race/, "#A33A2A"],
+    [/orange|sunset|cyber/, "#D9772B"], [/vert|green|mantis|forest/, "#5E6D5B"], [/jaune|yellow/, "#D9B72B"], [/marron|brown|bronze|beige|sand/, "#8A6A4D"],
+  ];
+  const hit = rules.find(([re]) => re.test(c));
+  return hit ? hit[1] : "#C3C8CF";
+}
+function VehicleSwatch({ v, dark, size }) {
+  const hex = colorSwatchHex(v.color);
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  const light = 0.299 * r + 0.587 * g + 0.114 * b > 150;
+  const Icon = v.vu ? Truck : Car;
+  const dim = size === "sm" ? "h-9 w-9" : "h-11 w-11";
+  return (
+    <span className={`inline-flex ${dim} shrink-0 items-center justify-center rounded-lg`} style={{ background: hex, boxShadow: "inset 0 0 0 1px rgba(12,16,22,0.14)" }} title={`${v.vu ? "Véhicule utilitaire" : "Véhicule particulier"}${v.color ? " · " + v.color : ""}`}>
+      <Icon size={size === "sm" ? 15 : 18} strokeWidth={1.7} style={{ color: light ? "rgba(18,22,28,0.55)" : "rgba(255,255,255,0.7)" }} />
+    </span>
+  );
+}
+// Barre d'ancienneté du stock : encre jusqu'à 90 j, ambre jusqu'à 180 j, rouge au-delà
+function AgeBar({ jours, dark }) {
+  const color = jours > 180 ? "#D8343A" : jours > 90 ? "#E39A12" : dark ? "#D2D7DF" : "#12161C";
+  return (
+    <span className="flex items-center gap-2.5">
+      <span aria-hidden="true" className={`block h-1.5 w-16 shrink-0 overflow-hidden rounded-full ${dark ? "bg-zinc-800" : "bg-stone-100"}`}>
+        <span className="block h-full rounded-full" style={{ width: `${Math.min(100, Math.round((jours / 200) * 100))}%`, background: color }} />
+      </span>
+      <span className={`font-mono text-[12.5px] font-medium tabular-nums ${dark ? "text-zinc-200" : "text-stone-800"}`}>{jours} j</span>
     </span>
   );
 }
@@ -761,11 +798,16 @@ function VehicleTypeIcon({ vu, dark, size }) {
   );
 }
 
-function PageHeader({ dark, title, subtitle }) {
+function PageHeader({ dark, title, subtitle, eyebrow }) {
   return (
-    <div className="min-w-0 pb-1">
-      <h1 className={`text-[26px] font-semibold leading-8 tracking-tight ${dark ? "text-zinc-50" : "text-stone-900"}`}>{title}</h1>
-      {subtitle && <p className={`mt-0.5 text-sm ${dark ? "text-zinc-400" : "text-stone-500"}`}>{subtitle}</p>}
+    <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-8 gap-y-2 pb-1">
+      <div className="min-w-0">
+        {eyebrow && (
+          <div className={`mb-2 font-mono text-[11.5px] uppercase tracking-[0.12em] ${dark ? "text-zinc-500" : "text-stone-500"}`}>{eyebrow}</div>
+        )}
+        <h1 className={`font-display text-[32px] font-extrabold leading-none sm:text-[44px] ${dark ? "text-zinc-50" : "text-stone-900"}`}>{title}</h1>
+      </div>
+      {subtitle && <p className={`max-w-md text-[13.5px] leading-snug ${dark ? "text-zinc-400" : "text-stone-600"}`}>{subtitle}</p>}
     </div>
   );
 }
@@ -790,15 +832,16 @@ function KPICard({ label, value, dark, onClick, size }) {
   return (
     <Tag
       onClick={onClick}
-      className={`w-full rounded-2xl border text-left transition-all ${compact ? "px-3.5 py-3" : "px-5 py-4"} ${
-        dark ? "bg-zinc-900/60 border-zinc-800" : "bg-white border-stone-200 shadow-sm"
-      } ${onClick ? `pl-interactive cursor-pointer ${dark ? "hover:border-zinc-700 hover:bg-zinc-900" : "hover:border-stone-300 hover:shadow-md"}` : ""}`}
+      className={`w-full rounded-xl border text-left transition-colors ${compact ? "px-3.5 py-3" : "px-5 pb-4 pt-4"} ${
+        dark ? "bg-zinc-900/60 border-zinc-800" : "bg-white border-stone-200"
+      } ${onClick ? `pl-interactive cursor-pointer ${dark ? "hover:border-zinc-600" : "hover:border-stone-900"}` : ""}`}
     >
-      <div className={`font-medium ${compact ? "text-xs" : "text-[13px]"} ${dark ? "text-zinc-400" : "text-stone-500"}`}>{label}</div>
-      <div className={`font-display font-semibold tabular-nums ${compact ? "mt-0.5 text-xl" : "mt-1 text-[32px] leading-9"} ${dark ? "text-zinc-50" : "text-stone-900"}`}>{value}</div>
+      <div className={`font-semibold uppercase tracking-widest ${compact ? "text-[10.5px]" : "text-[11px]"} ${dark ? "text-zinc-400" : "text-stone-500"}`}>{label}</div>
+      <div className={`font-display font-bold tabular-nums ${compact ? "mt-1 text-[22px] leading-7" : "mt-2 text-[40px] leading-[1.05]"} ${dark ? "text-zinc-50" : "text-stone-900"}`} style={{ fontStretch: "110%", letterSpacing: "-0.03em" }}>{value}</div>
     </Tag>
   );
 }
+
 function DashboardSection({ dark, icon: Icon, title, children }) {
   return (
     <div className="space-y-3">
@@ -845,84 +888,117 @@ function buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarke
     permissions.vendeurs && { id: "reglages", label: "Réglages", group: "Administration" },
   ].filter(Boolean);
 }
-function Sidebar({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, permissions, vendorName, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel }) {
+function Sidebar({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, permissions, vendorName, roleLabel, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel }) {
   const items = buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel);
-  let lastGroup = null;
+  const groups = [];
+  items.forEach((it) => {
+    let g = groups.find((x) => x.label === it.group);
+    if (!g) groups.push((g = { label: it.group, items: [] }));
+    g.items.push(it);
+  });
+  const initials = (vendorName || "?").split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return (
-    <nav className="sticky top-20 flex w-52 shrink-0 flex-col gap-0.5 self-start">
-      {items.map((it, idx) => {
-        const Icon = NAV_ICONS[it.id];
-        const active = tab === it.id;
-        const showGroupLabel = it.group !== lastGroup;
-        lastGroup = it.group;
-        return (
-          <div key={it.id}>
-            {showGroupLabel && (
-              <div className={`px-3 pb-1.5 text-[11px] font-medium ${idx === 0 ? "pt-0" : "pt-5"} ${dark ? "text-zinc-500" : "text-stone-400"}`}>{it.group}</div>
-            )}
-            <button
-              onClick={() => setTab(it.id)}
-              className={`pl-interactive flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors ${
-                active ? (dark ? "bg-blue-500/10 text-blue-300" : "bg-blue-50 text-blue-700") : dark ? "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100" : "text-stone-500 hover:bg-stone-100 hover:text-stone-900"
-              }`}
-            >
-              <Icon size={16} className="shrink-0" />
-              <span className="flex-1 truncate text-left">{it.label}</span>
-              {it.beta && !it.count && (isSuperAdmin(vendorName) || it.id === "marketing" || it.id === "rdv" || it.id === "livraison") && (
-                <span className={`rounded-full px-1.5 py-px text-[9px] font-semibold ${dark ? "bg-blue-500/15 text-blue-300" : "bg-blue-100/70 text-blue-700"}`}>
-                  Bêta
-                </span>
-              )}
-              {!!it.count && (
-                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white">
-                  {it.count}
-                </span>
-              )}
-            </button>
+    <nav aria-label="Navigation principale" className="flex h-full w-full flex-col px-3.5 pb-4 pt-5 text-[#E8ECF2]">
+      <div className="flex items-center gap-[11px] px-2.5 pb-7 pt-0.5">
+        <span className="font-display flex h-8 w-8 items-center justify-center rounded-[7px] bg-blue-700 text-[19px] font-black text-white" style={{ fontStretch: "112%", letterSpacing: "-0.04em" }}>P</span>
+        <span className="font-display text-[19px] font-extrabold text-white" style={{ fontStretch: "112%", letterSpacing: "-0.02em" }}>
+          Parc<span className="text-blue-400">Live</span>
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">
+        {groups.map((g) => (
+          <div key={g.label} className="flex flex-col gap-0.5">
+            <div className="px-2.5 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#8A93A3]">{g.label}</div>
+            {g.items.map((it) => {
+              const Icon = NAV_ICONS[it.id];
+              const active = tab === it.id;
+              const showBeta = it.beta && !it.count && (isSuperAdmin(vendorName) || it.id === "marketing" || it.id === "rdv" || it.id === "livraison");
+              return (
+                <button
+                  key={it.id}
+                  onClick={() => setTab(it.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`pl-interactive flex w-full items-center gap-3 rounded-[7px] px-2.5 py-[9px] text-left text-[14px] font-medium transition-colors ${
+                    active ? "bg-[#171D27] text-white shadow-[inset_2px_0_0_#6AA3FF]" : "text-[#B6BECC] hover:bg-[#12161C] hover:text-white"
+                  }`}
+                >
+                  <Icon size={18} strokeWidth={1.7} className="shrink-0" />
+                  <span className="flex-1 truncate">{it.label}</span>
+                  {showBeta && <span className="rounded border border-[#2A3140] px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8A93A3]">Bêta</span>}
+                  {it.id === "noel" && isFetesSeason() && <span className="rounded border border-[#2A3140] px-1.5 py-px text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8A93A3]">Déc.</span>}
+                  {!!it.count && <span className="rounded bg-blue-700 px-1.5 py-px font-mono text-[11px] font-semibold text-white">{it.count}</span>}
+                </button>
+              );
+            })}
           </div>
-        );
-      })}
+        ))}
+      </div>
+      <div className="mt-4 border-t border-[#1E2530] px-2.5 pt-4">
+        <div className="flex items-center gap-[11px]">
+          <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#1E2530] text-[12px] font-bold tracking-[0.04em] text-blue-400">{initials}</span>
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate text-[13.5px] font-semibold text-white">{vendorName}</span>
+            <span className="truncate text-[12px] text-[#8A93A3]">{roleLabel}</span>
+          </span>
+        </div>
+        <a href="./ancien/" className="mt-3.5 block text-[11.5px] text-[#8A93A3] underline-offset-2 hover:text-white hover:underline">← Revenir à l'ancien design</a>
+      </div>
     </nav>
   );
 }
 
+// Navigation mobile : barre du bas (4 entrées) + feuille « Plus » pour le reste
 function Tabs({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, permissions, vendorName, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel }) {
+  const [moreOpen, setMoreOpen] = useState(false);
   const items = buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel);
-  let lastGroup = null;
+  const needMore = items.length > 5;
+  const shown = needMore ? items.slice(0, 4) : items;
+  const rest = needMore ? items.slice(4) : [];
+  const restActive = rest.some((it) => it.id === tab);
+  const itemCls = (active) => `pl-interactive relative flex min-h-[48px] flex-col items-center justify-center gap-1 py-1.5 ${active ? "text-blue-400" : "text-[#8A93A3]"}`;
   return (
-    <div className={`flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border p-1 ${dark ? "bg-zinc-900/60 border-zinc-800" : "bg-white border-stone-200 shadow-sm"}`} style={{ scrollbarWidth: "none" }}>
-      {items.map((it) => {
-        const showDivider = it.group !== lastGroup && lastGroup !== null;
-        lastGroup = it.group;
-        return (
-          <Fragment key={it.id}>
-            {showDivider && <span className={`mx-0.5 h-5 w-px shrink-0 ${dark ? "bg-zinc-800" : "bg-stone-200"}`} />}
-            <button
-              onClick={() => setTab(it.id)}
-              className={`pl-interactive flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium sm:px-4 ${
-                tab === it.id
-                  ? (dark ? "bg-blue-500/10 text-blue-300" : "bg-blue-50 text-blue-700")
-                  : dark
-                  ? "text-zinc-400 hover:text-zinc-200"
-                  : "text-stone-500 hover:text-stone-800"
-              }`}
-            >
-              {it.label}
-              {it.beta && (isSuperAdmin(vendorName) || it.id === "marketing" || it.id === "rdv" || it.id === "livraison") && (
-                <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${tab === it.id ? "bg-white/25 text-white" : dark ? "bg-blue-500/20 text-blue-400" : "bg-blue-100 text-blue-800"}`}>
-                  Bêta
-                </span>
-              )}
-              {!!it.count && (
-                <span className={`flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold ${tab === it.id ? "bg-white/25 text-white" : "bg-rose-500 text-white"}`}>
-                  {it.count}
-                </span>
-              )}
+    <>
+      <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-30 grid border-t border-[#1E2530] bg-[#0B0E13] px-1.5 pt-1.5" style={{ gridTemplateColumns: `repeat(${shown.length + (needMore ? 1 : 0)}, minmax(0, 1fr))`, paddingBottom: "max(10px, env(safe-area-inset-bottom))" }}>
+        {shown.map((it) => {
+          const Icon = NAV_ICONS[it.id];
+          return (
+            <button key={it.id} onClick={() => setTab(it.id)} aria-current={tab === it.id ? "page" : undefined} className={itemCls(tab === it.id)}>
+              <Icon size={22} strokeWidth={1.7} />
+              <span className="max-w-full truncate px-0.5 text-[11px] font-semibold">{it.label}</span>
+              {!!it.count && <span className="absolute right-[22%] top-1 rounded-full bg-blue-700 px-1 font-mono text-[10px] font-semibold leading-4 text-white">{it.count}</span>}
             </button>
-          </Fragment>
-        );
-      })}
-    </div>
+          );
+        })}
+        {needMore && (
+          <button onClick={() => setMoreOpen(true)} className={itemCls(restActive)} aria-haspopup="dialog">
+            <MoreHorizontal size={22} strokeWidth={1.7} />
+            <span className="text-[11px] font-semibold">Plus</span>
+          </button>
+        )}
+      </nav>
+      {moreOpen && (
+        <div className="fixed inset-0 z-40 flex items-end" role="dialog" aria-modal="true" aria-label="Autres pages">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setMoreOpen(false)} />
+          <div className="relative w-full rounded-t-2xl bg-[#0B0E13] px-4 pb-8 pt-3 text-white">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#2A3140]" />
+            <div className="grid gap-1">
+              {rest.map((it) => {
+                const Icon = NAV_ICONS[it.id];
+                const active = tab === it.id;
+                return (
+                  <button key={it.id} onClick={() => { setTab(it.id); setMoreOpen(false); }} className={`flex min-h-[48px] items-center gap-3 rounded-lg px-3 text-[15px] font-medium ${active ? "bg-[#171D27] text-white" : "text-[#B6BECC]"}`}>
+                    <Icon size={20} strokeWidth={1.7} />
+                    <span className="flex-1 text-left">{it.label}</span>
+                    {!!it.count && <span className="rounded bg-blue-700 px-1.5 py-px font-mono text-[11px] font-semibold text-white">{it.count}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <a href="./ancien/" className="mt-4 block px-3 text-[12.5px] text-[#8A93A3] underline-offset-2 hover:underline">← Revenir à l'ancien design</a>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -932,47 +1008,56 @@ function isFetesSeason(now = new Date()) {
   const d = now.getDate();
   return (m === 10 && d >= 25) || m === 11 || (m === 0 && d <= 6);
 }
-function TopBar({ dark, setDark, vendorName, onOpenPasswordModal, onLogout, onImport, onRefresh, lastSync, alertCount, onOpenAlerts, syncing, legendOpen, setLegendOpen, canImport, navAccess }) {
+function TopBar({ dark, setDark, vendorName, onOpenPasswordModal, onLogout, onImport, onRefresh, lastSync, alertCount, onOpenAlerts, syncing, legendOpen, setLegendOpen, canImport, navAccess, crumb }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const btnCls = `flex h-9 items-center justify-center rounded-lg transition-colors ${dark ? "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100" : "text-stone-500 hover:bg-stone-100 hover:text-stone-900"}`;
-  const btnOutline = `border ${dark ? "border-zinc-800 hover:border-zinc-700" : "border-stone-200 hover:border-stone-300"}`;
+  // Sur mobile la barre est sombre (comme le menu) ; sur grand écran elle suit le thème clair/sombre.
+  const btnCls = `flex h-9 items-center justify-center rounded-lg transition-colors text-[#B6BECC] hover:bg-white/10 hover:text-white ${dark ? "lg:text-zinc-400 lg:hover:bg-zinc-800 lg:hover:text-zinc-100" : "lg:text-stone-500 lg:hover:bg-stone-100 lg:hover:text-stone-900"}`;
+  const btnOutline = `border border-[#2A3140] ${dark ? "lg:border-zinc-800 lg:hover:border-zinc-700" : "lg:border-stone-200 lg:hover:border-stone-300"}`;
+  const syncTxt = lastSync ? `Synchronisé · ${lastSync.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "";
   return (
-    <div className={`sticky top-0 z-20 border-b backdrop-blur-md ${dark ? "border-zinc-800/80 bg-zinc-950/80" : "border-stone-200/70 bg-white/80"}`}>
-    <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center gap-1.5 px-4 py-2.5 md:px-8">
-      <div className="mr-2 flex items-center gap-2.5">
-        <span className="relative flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-500 to-blue-800 text-white shadow-md">
-          <Car size={16} />
-          <span className={`absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5 rounded-full border-2 ${dark ? "border-zinc-950 bg-emerald-400" : "border-white bg-emerald-500"}`} title="Synchronisé en direct" />
-        </span>
-        <span className={`text-[17px] font-semibold tracking-tight ${dark ? "text-zinc-50" : "text-stone-900"}`}>
-          Parc<span className={dark ? "text-blue-400" : "text-blue-700"}>Live</span>
+    <div className={`sticky top-0 z-20 border-b border-[#1E2530] bg-[#0B0E13] lg:backdrop-blur-md ${dark ? "lg:border-zinc-800 lg:bg-zinc-950/90" : "lg:border-stone-200 lg:bg-stone-50/90"}`}>
+    <div className="flex h-14 w-full items-center gap-1.5 px-4 lg:h-[68px] lg:gap-2 lg:px-8">
+      <div className="mr-2 flex items-center gap-2.5 lg:hidden">
+        <span className="font-display flex h-[30px] w-[30px] items-center justify-center rounded-[7px] bg-blue-700 text-[18px] font-black text-white" style={{ fontStretch: "112%", letterSpacing: "-0.04em" }}>P</span>
+        <span className="font-display text-[18px] font-extrabold text-white" style={{ fontStretch: "112%", letterSpacing: "-0.02em" }}>
+          Parc<span className="text-blue-400">Live</span>
         </span>
       </div>
-      <div className={`hidden text-xs sm:block ${dark ? "text-zinc-500" : "text-stone-400"}`}>
-        {lastSync ? `Synchronisé à ${lastSync.toLocaleTimeString("fr-FR")}` : ""}
-      </div>
+      {crumb && (
+        <div className={`hidden items-center gap-2 text-[13px] lg:flex ${dark ? "text-zinc-500" : "text-stone-500"}`}>
+          <span>{crumb[0]}</span>
+          <span aria-hidden="true" className={dark ? "text-zinc-700" : "text-stone-300"}>/</span>
+          <span className={`font-semibold ${dark ? "text-zinc-100" : "text-stone-900"}`}>{crumb[1]}</span>
+        </div>
+      )}
       <div className="flex-1" />
+      {syncTxt && (
+        <div className={`mr-1 hidden items-center gap-2 whitespace-nowrap text-[12.5px] sm:flex ${dark ? "text-zinc-400" : "text-stone-500"}`} title="Synchronisé en direct">
+          <span aria-hidden="true" className={`h-2 w-2 rounded-full bg-emerald-500 ${dark ? "shadow-[0_0_0_3px_rgba(16,185,129,0.2)]" : "shadow-[0_0_0_3px_#d8f0e4]"}`} />
+          {syncTxt}
+        </div>
+      )}
       {isFetesSeason() && (
         <a href="./noel.html" title="Joyeuses fêtes" aria-label="Page de fête" className={`w-9 text-base ${btnCls}`}>🎄</a>
       )}
-      <button onClick={onOpenAlerts} className={`relative w-9 ${btnCls}`}>
+      <button onClick={onOpenAlerts} aria-label={alertCount > 0 ? `Alertes, ${alertCount} non lues` : "Alertes"} className={`relative w-9 ${btnCls} ${btnOutline}`}>
         <Bell size={16} />
         {alertCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+          <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-blue-700 px-1 font-mono text-[11px] font-bold text-white">
             {alertCount}
           </span>
         )}
       </button>
-      <button onClick={onRefresh} className={`w-9 ${btnCls}`}>
+      <button onClick={onRefresh} aria-label="Actualiser" className={`w-9 ${btnCls}`}>
         <RefreshCw size={16} className={syncing ? "animate-spin" : ""} />
       </button>
       {canImport && (
-        <button onClick={onImport} title="Importer" className={`gap-1.5 px-2.5 text-sm font-medium sm:px-3 ${btnCls} ${btnOutline}`}>
+        <button onClick={onImport} title="Importer" className={`gap-1.5 px-2.5 text-sm font-semibold sm:px-3.5 ${btnCls} ${btnOutline} ${dark ? "lg:border-0 lg:bg-zinc-100 lg:text-zinc-950 lg:hover:bg-white lg:hover:text-zinc-950" : "lg:border-0 lg:bg-stone-950 lg:text-white lg:hover:bg-stone-800 lg:hover:text-white"}`}>
           <Upload size={14} /> <span className="hidden sm:inline">Importer</span>
         </button>
       )}
       <div className="relative hidden sm:block">
-        <button onClick={() => setLegendOpen((o) => !o)} className={`w-9 ${btnCls}`} title="Légende & aide">
+        <button onClick={() => setLegendOpen((o) => !o)} className={`w-9 ${btnCls}`} title="Légende & aide" aria-label="Légende et aide">
           <Info size={16} />
         </button>
         {legendOpen && (
@@ -1006,12 +1091,15 @@ function TopBar({ dark, setDark, vendorName, onOpenPasswordModal, onLogout, onIm
           </>
         )}
       </div>
-      <button onClick={() => setDark(!dark)} className={`w-9 ${btnCls}`} title={dark ? "Mode clair" : "Mode sombre"}>
+      <button onClick={() => setDark(!dark)} className={`w-9 ${btnCls}`} title={dark ? "Mode clair" : "Mode sombre"} aria-label={dark ? "Mode clair" : "Mode sombre"}>
         {dark ? <Sun size={16} /> : <Moon size={16} />}
       </button>
       <div className="relative">
-        <button onClick={() => setUserMenuOpen((o) => !o)} className={`gap-2 px-2.5 text-sm font-medium sm:px-3 ${btnCls} ${btnOutline}`}>
-          <User size={14} /> <span className="hidden max-w-[180px] truncate sm:inline">{vendorName || "Compte non relié"}</span>
+        <button onClick={() => setUserMenuOpen((o) => !o)} className={`gap-2 px-2.5 text-sm font-medium sm:px-3 lg:hidden ${btnCls} ${btnOutline}`} aria-label="Mon compte">
+          <User size={14} />
+        </button>
+        <button onClick={() => setUserMenuOpen((o) => !o)} className={`hidden gap-2 px-3 text-sm font-medium lg:flex ${btnCls} ${btnOutline}`} aria-label="Mon compte">
+          <User size={14} /> <span className="max-w-[180px] truncate">{vendorName || "Compte non relié"}</span>
         </button>
         {userMenuOpen && (
           <>
@@ -1023,6 +1111,9 @@ function TopBar({ dark, setDark, vendorName, onOpenPasswordModal, onLogout, onIm
               >
                 <Lock size={14} /> Changer mon mot de passe
               </button>
+              <a href="./ancien/" className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${dark ? "text-zinc-300 hover:bg-zinc-800" : "text-stone-700 hover:bg-stone-100"}`}>
+                <RotateCcw size={14} /> Revenir à l'ancien design
+              </a>
               <button
                 onClick={() => { setUserMenuOpen(false); onLogout(); }}
                 className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${dark ? "text-rose-400 hover:bg-zinc-800" : "text-rose-600 hover:bg-stone-100"}`}
@@ -1033,7 +1124,7 @@ function TopBar({ dark, setDark, vendorName, onOpenPasswordModal, onLogout, onIm
           </>
         )}
       </div>
-      </div>
+    </div>
     </div>
   );
 }
@@ -1069,7 +1160,7 @@ function FiltersPopover({ dark, filters, setFilters, sitesList, typeVentes, vend
     <div className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className={`relative flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${dark ? "border-zinc-800 text-zinc-300 hover:bg-zinc-800/70" : "border-stone-200 text-stone-600 hover:bg-stone-100"}`}
+        className={`relative flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${dark ? "border-zinc-800 text-zinc-300 hover:bg-zinc-800/70" : "border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-100"}`}
       >
         <SlidersHorizontal size={14} /> Filtres
         {activeCount > 0 && (
@@ -1166,34 +1257,89 @@ function FiltersPopover({ dark, filters, setFilters, sitesList, typeVentes, vend
   );
 }
 
-function FilterBar({ dark, filters, setFilters, sitesList, typeVentes, vendeurs, models, sortBy, setSortBy, onExport }) {
-  const inputCls = `h-9 rounded-lg border px-3 text-sm outline-none transition-shadow focus:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 text-zinc-200 focus:ring-blue-700/30 focus:border-blue-700/40" : "bg-white border-stone-200 text-stone-700 focus:ring-blue-700/20 focus:border-blue-500"}`;
+function VehicleKpiStrip({ dark, stats, onGo }) {
+  const pct = (n) => (stats.total ? Math.round((n / stats.total) * 100) : 0);
+  const cells = [
+    { label: "Parc total", value: stats.total, foot: `${stats.nonSerialises} non sérialisés`, go: { statut: "all" } },
+    { label: "Disponibles", value: stats.disponibles, foot: `${pct(stats.disponibles)} % du parc`, go: { statut: "disponible" } },
+    { label: "Réservés", value: stats.reserves, foot: `${pct(stats.reserves)} % du parc`, go: { statut: "reserve" } },
+    { label: "Vendus", value: stats.vendus, foot: `${pct(stats.vendus)} % du parc`, go: { statut: "vendu" } },
+    { label: "Âge moyen du stock", value: stats.avgJoursStock, unit: "j", foot: `${stats.arrivees} arrivé${stats.arrivees > 1 ? "s" : ""} depuis 3 j` },
+  ];
   return (
-    <div className={`flex flex-wrap items-center gap-2 rounded-2xl border p-2.5 shadow-sm ${dark ? "bg-zinc-900/50 border-zinc-800" : "bg-white border-stone-200"}`}>
-      <div className={`flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-lg border px-3 transition-shadow focus-within:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 focus-within:ring-blue-700/30" : "bg-stone-50 border-stone-200 focus-within:ring-blue-700/20"}`}>
-        <Search size={14} className={dark ? "text-zinc-500" : "text-stone-400"} />
-        <input
-          id="parclive-search"
-          value={filters.query}
-          onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
-          placeholder="Commande, VIN, modèle… (séparez par une virgule)"
-          className={`w-full bg-transparent text-sm outline-none ${dark ? "text-zinc-200 placeholder:text-zinc-600" : "text-stone-700 placeholder:text-stone-400"}`}
-        />
+    <section aria-label="Indicateurs du parc" className={`grid grid-cols-2 gap-px overflow-hidden rounded-xl border lg:grid-cols-5 ${dark ? "border-zinc-800 bg-zinc-800" : "border-stone-200 bg-stone-200"}`}>
+      {cells.map((c, i) => {
+        const Tag = c.go ? "button" : "div";
+        return (
+          <Tag
+            key={c.label}
+            onClick={c.go ? () => onGo(c.go) : undefined}
+            className={`px-4 pb-3 pt-3.5 text-left lg:px-5 lg:pb-4 lg:pt-[18px] ${i === cells.length - 1 ? "col-span-2 lg:col-span-1" : ""} ${dark ? "bg-zinc-900" : "bg-white"} ${c.go ? (dark ? "transition-colors hover:bg-zinc-800" : "transition-colors hover:bg-stone-50") : ""}`}
+          >
+            <div className={`text-[11px] font-semibold uppercase tracking-widest ${dark ? "text-zinc-400" : "text-stone-500"}`}>{c.label}</div>
+            <div className={`font-display mt-2 text-[30px] font-bold leading-none tabular-nums lg:mt-2.5 lg:text-[38px] ${dark ? "text-zinc-50" : "text-stone-900"}`} style={{ fontStretch: "110%", letterSpacing: "-0.03em" }}>
+              {c.value}{c.unit && <span className={`ml-1 text-[18px] font-semibold ${dark ? "text-zinc-400" : "text-stone-500"}`}>{c.unit}</span>}
+            </div>
+            <div className={`mt-2 hidden text-[12.5px] sm:block lg:mt-2.5 ${dark ? "text-zinc-400" : "text-stone-600"}`}>{c.foot}</div>
+          </Tag>
+        );
+      })}
+    </section>
+  );
+}
+
+function FilterBar({ dark, filters, setFilters, sitesList, typeVentes, vendeurs, models, sortBy, setSortBy, onExport, statusCounts }) {
+  const inputCls = `h-10 rounded-lg border px-3 text-sm outline-none transition-shadow focus:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 text-zinc-200 focus:ring-blue-700/30 focus:border-blue-700/40" : "bg-white border-stone-200 text-stone-700 focus:ring-blue-700/20 focus:border-blue-600"}`;
+  const statuts = [["all", "Tous"], ["disponible", "Disponible"], ["reserve", "Réservé"], ["vendu", "Vendu"], ["commande", "Commandé"], ["non_serialise", "Non sérialisé"], ["hs", "HS"]];
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded-lg border px-3 transition-shadow focus-within:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 focus-within:ring-blue-700/30" : "bg-white border-stone-200 focus-within:ring-blue-700/20"}`}>
+          <Search size={15} className={dark ? "text-zinc-500" : "text-stone-500"} />
+          <input
+            id="parclive-search"
+            value={filters.query}
+            onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+            placeholder="Commande, VIN, modèle… (séparez par une virgule)"
+            className={`w-full bg-transparent text-sm outline-none ${dark ? "text-zinc-200 placeholder:text-zinc-600" : "text-stone-800 placeholder:text-stone-400"}`}
+          />
+        </div>
+        <FiltersPopover dark={dark} filters={filters} setFilters={setFilters} sitesList={sitesList} typeVentes={typeVentes} vendeurs={vendeurs} models={models} />
+        <select className={inputCls} value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Trier">
+          <option value="recent">Trier : arrivée récente</option>
+          <option value="stock_asc">Trier : jours de stock (A→Z)</option>
+          <option value="stock_desc">Trier : jours de stock (Z→A)</option>
+          <option value="order">Trier : N° commande</option>
+          <option value="model">Trier : Modèle</option>
+        </select>
+        <button
+          onClick={onExport}
+          className={`flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors ${dark ? "border-zinc-800 text-zinc-300 hover:bg-zinc-800/70" : "border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-100"}`}
+        >
+          <Download size={14} /> Exporter
+        </button>
       </div>
-      <FiltersPopover dark={dark} filters={filters} setFilters={setFilters} sitesList={sitesList} typeVentes={typeVentes} vendeurs={vendeurs} models={models} />
-      <select className={inputCls} value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-        <option value="recent">Trier : arrivée récente</option>
-        <option value="stock_asc">Trier : jours de stock (A→Z)</option>
-        <option value="stock_desc">Trier : jours de stock (Z→A)</option>
-        <option value="order">Trier : N° commande</option>
-        <option value="model">Trier : Modèle</option>
-      </select>
-      <button
-        onClick={onExport}
-        className={`flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors ${dark ? "border-zinc-800 text-zinc-300 hover:bg-zinc-800/70" : "border-stone-200 text-stone-600 hover:bg-stone-100"}`}
-      >
-        <Download size={14} /> Exporter
-      </button>
+      {statusCounts && (
+        <div role="group" aria-label="Statut" className={`flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] p-[3px] ${dark ? "bg-zinc-900" : "bg-stone-200/70"}`} style={{ scrollbarWidth: "none", width: "fit-content" }}>
+          {statuts.map(([val, lbl]) => {
+            const active = filters.statut === val;
+            const n = statusCounts[val] || 0;
+            return (
+              <button
+                key={val}
+                onClick={() => setFilters((f) => ({ ...f, statut: val }))}
+                aria-pressed={active}
+                className={`flex h-[34px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[7px] px-3 text-[13px] transition-colors ${
+                  active ? (dark ? "bg-zinc-100 font-semibold text-zinc-950" : "bg-stone-950 font-semibold text-white") : dark ? "font-medium text-zinc-400 hover:text-zinc-100" : "font-medium text-stone-700 hover:text-stone-950"
+                }`}
+              >
+                {lbl}
+                <span className={`font-mono text-[11px] ${active ? (dark ? "text-blue-700" : "text-blue-400") : dark ? "text-zinc-500" : "text-stone-500"}`}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -1204,20 +1350,17 @@ function VehicleRow({ v, dark, onSelect, expanded, zebra }) {
   const isPHEV = v.energy === "Hybride rechargeable";
   const metaBits = [v.typeVente, v.trim, v.color, gearboxLabel(v), powerLabel(v)].filter((x) => x && x !== "—");
   const meta = metaBits.length ? metaBits.join(" · ") : "—";
-  const baseBg = zebra ? (dark ? "bg-zinc-900/40" : "bg-stone-50") : dark ? "bg-transparent" : "bg-white";
+  const baseBg = dark ? "bg-transparent" : "bg-white";
   return (
     <tr
       onClick={() => onSelect(v)}
       className={`group cursor-pointer border-t transition-colors ${baseBg} ${
-        expanded ? (dark ? "border-zinc-800 bg-zinc-900/70" : "border-stone-100 bg-blue-50/50") : dark ? "border-zinc-800/70 hover:bg-zinc-800/50" : "border-stone-100 hover:bg-stone-50"
+        expanded ? (dark ? "border-zinc-800 bg-zinc-900/70" : "border-stone-100 bg-blue-50/60") : dark ? "border-zinc-800/70 hover:bg-zinc-800/50" : "border-stone-100 hover:bg-stone-50"
       }`}
-      style={{ boxShadow: `inset 3px 0 0 ${hasAlert ? "#E11D48" : STATUS_ACCENT[v.baseStatus] || "transparent"}` }}
+      style={{ boxShadow: expanded ? "inset 3px 0 0 #1F5FD6" : hasAlert ? "inset 3px 0 0 #D8343A" : undefined }}
     >
-      <td className="px-3 py-3 text-center">
-        <VehicleTypeIcon vu={v.vu} dark={dark} size="sm" />
-        <div className={`mt-1 truncate font-mono text-[11px] font-semibold transition-colors ${dark ? "text-zinc-300 group-hover:text-blue-500" : "text-stone-600 group-hover:text-blue-800"}`}>
-          {v.orderNumber}
-        </div>
+      <td className="px-4 py-3">
+        <VehicleSwatch v={v} dark={dark} size="sm" />
       </td>
       <td className="px-2 py-3" title={v.description}>
         <div className="min-w-0">
@@ -1275,9 +1418,12 @@ function VehicleRow({ v, dark, onSelect, expanded, zebra }) {
           )}
         </div>
       </td>
-      <td className={`truncate px-2 py-2 font-mono text-xs ${dark ? "text-zinc-400" : "text-stone-500"}`} title={v.vin}>{v.vin || "—"}</td>
-      <td className={`truncate px-2 py-2 pr-4 font-medium tabular-nums ${dark ? "text-zinc-200" : "text-stone-700"}`}>
-        {v.inStock ? `${v.joursStock} j` : (fmtRange(v.estRange) || "—")}
+      <td className="px-2 py-2 font-mono text-[12.5px] leading-snug" title={v.vin}>
+        <div className={`truncate ${dark ? "text-zinc-300" : "text-stone-800"}`}>{v.vin || "—"}</div>
+        <div className={`truncate ${dark ? "text-zinc-500" : "text-stone-500"}`}>{v.orderNumber}</div>
+      </td>
+      <td className="px-2 py-2 pr-4">
+        {v.inStock ? <AgeBar jours={v.joursStock} dark={dark} /> : <span className={`font-mono text-[12.5px] ${dark ? "text-zinc-400" : "text-stone-600"}`}>{fmtRange(v.estRange) || "—"}</span>}
       </td>
     </tr>
   );
@@ -1286,25 +1432,25 @@ function VehicleRow({ v, dark, onSelect, expanded, zebra }) {
 
 
 function VehicleTable({ dark, vehicles, expandedOrder, onSelect }) {
-  const thCls = `sticky top-0 z-10 py-3 text-left text-xs font-medium ${dark ? "bg-zinc-900 text-zinc-400 border-b border-zinc-800" : "bg-white text-stone-500 border-b border-stone-200"}`;
+  const thCls = `sticky top-0 z-10 py-3 text-left text-[11px] font-semibold uppercase tracking-widest ${dark ? "bg-zinc-900 text-zinc-400 border-b border-zinc-800" : "bg-[#f7f8f6] text-stone-500 border-b border-stone-200"}`;
   return (
-    <div className={`overflow-hidden rounded-2xl border shadow-sm ${dark ? "border-zinc-800 bg-zinc-900/40" : "border-stone-200 bg-white"}`}>
-      <div className="max-h-[640px] overflow-auto">
+    <div className={`overflow-hidden rounded-xl border ${dark ? "border-zinc-800 bg-zinc-900/40" : "border-stone-200 bg-white"}`}>
+      <div className="max-h-[calc(100vh-220px)] min-h-[320px] overflow-auto">
         <table className="w-full table-fixed text-sm">
           <colgroup>
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "34%" }} />
-            <col style={{ width: "16%" }} />
-            <col style={{ width: "16%" }} />
-            <col style={{ width: "25%" }} />
+            <col style={{ width: "7%" }} />
+            <col style={{ width: "33%" }} />
+            <col style={{ width: "19%" }} />
+            <col style={{ width: "17%" }} />
+            <col style={{ width: "24%" }} />
           </colgroup>
           <thead>
             <tr>
-              <th className={`${thCls} px-3 text-center`}>Véhicule</th>
-              <th className={`${thCls} px-2`}>Modèle</th>
+              <th className={`${thCls} px-4`}><span className="sr-only">Couleur</span></th>
+              <th className={`${thCls} px-2`}>Véhicule</th>
               <th className={`${thCls} px-2`}>Statut</th>
-              <th className={`${thCls} px-2`}>VIN</th>
-              <th className={`${thCls} px-2 pr-4`}>Stock / Arrivée</th>
+              <th className={`${thCls} px-2`}>VIN · Commande</th>
+              <th className={`${thCls} px-2 pr-4`}>Ancienneté</th>
             </tr>
           </thead>
           <tbody>
@@ -1336,13 +1482,13 @@ function VehicleCard({ v, dark, onSelect, expanded }) {
   return (
     <div
       onClick={() => onSelect(v)}
-      className={`pl-interactive cursor-pointer border p-3.5 shadow-sm transition-colors ${expanded ? "rounded-t-xl" : "rounded-xl"} ${
-        expanded ? (dark ? "border-blue-700 bg-zinc-900/60" : "border-blue-500 bg-blue-50/50") : dark ? "border-zinc-800 bg-zinc-900/40 active:bg-zinc-800" : "border-stone-200 bg-white active:bg-stone-50"
+      className={`pl-interactive cursor-pointer border p-3.5 transition-colors ${expanded ? "rounded-t-xl" : "rounded-xl"} ${
+        expanded ? (dark ? "border-blue-700 bg-zinc-900/60" : "border-blue-600 bg-blue-50/60") : dark ? "border-zinc-800 bg-zinc-900/40 active:bg-zinc-800" : "border-stone-200 bg-white active:bg-stone-50"
       }`}
-      style={{ boxShadow: `inset 4px 0 0 ${hasAlert ? "#E11D48" : STATUS_ACCENT[v.baseStatus] || "transparent"}` }}
+      style={hasAlert ? { boxShadow: "inset 3px 0 0 #D8343A" } : undefined}
     >
       <div className="flex items-start gap-3">
-        <VehicleTypeIcon vu={v.vu} dark={dark} />
+        <VehicleSwatch v={v} dark={dark} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <ModelYearLabel v={v} dark={dark} className={`truncate font-semibold ${dark ? "text-zinc-50" : "text-stone-900"}`} />
@@ -1389,7 +1535,7 @@ function VehicleCard({ v, dark, onSelect, expanded }) {
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className={`font-medium ${dark ? "text-zinc-300" : "text-stone-600"}`}>{v.typeVente || "—"}</span>
         <span className={`font-medium tabular-nums ${dark ? "text-zinc-300" : "text-stone-600"}`}>
-          {v.inStock ? `${v.joursStock} j en stock` : fmtRange(v.estRange) || "—"}
+          {v.inStock ? <span className={`font-mono ${v.joursStock > 180 ? "text-rose-600" : v.joursStock > 90 ? "text-amber-700" : ""}`}>{v.joursStock} j en stock</span> : fmtRange(v.estRange) || "—"}
         </span>
       </div>
 
@@ -1419,8 +1565,8 @@ function VehicleCardList({ dark, vehicles, expandedOrder, onSelect }) {
   );
 }
 
-const DONUT_COLORS_LIGHT = ["#1D4ED8", "#0284C7", "#059669", "#DB2777", "#7C3AED", "#64748B"];
-const DONUT_COLORS_DARK = ["#3B82F6", "#38BDF8", "#34D399", "#F472B6", "#A78BFA", "#94A3B8"];
+const DONUT_COLORS_LIGHT = ["#1F5FD6", "#12161C", "#6AA3FF", "#E39A12", "#17A06B", "#8A93A3"];
+const DONUT_COLORS_DARK = ["#6AA3FF", "#E6E9EE", "#1F5FD6", "#F2B33D", "#34D399", "#8A93A3"];
 
 function DonutCard({ dark, title, data }) {
   const palette = dark ? DONUT_COLORS_DARK : DONUT_COLORS_LIGHT;
@@ -3664,7 +3810,7 @@ function SettingsPanel({ dark, vendeurs, vehicles, dossiers, sitesList, alertSet
             <button
               onClick={() => setSettingsTab(it.id)}
               className={`pl-interactive flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium ${
-                settingsTab === it.id ? (dark ? "bg-blue-500/10 text-blue-300" : "bg-blue-50 text-blue-700") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"
+                settingsTab === it.id ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"
               }`}
             >
               <it.icon size={14} />
@@ -3843,88 +3989,91 @@ function LoginScreen({ dark, onLogin }) {
     else setResetSent(true);
   }
 
-  const inputCls = `w-full rounded-lg border px-3.5 py-2.5 text-left text-sm outline-none transition-shadow focus:ring-2 ${dark ? "bg-zinc-950 border-zinc-800 text-zinc-200 focus:ring-blue-700/30" : "bg-white border-stone-200 text-stone-700 focus:ring-blue-700/20"}`;
+  const inputCls = `h-12 w-full rounded-lg border px-3.5 text-left text-[15px] outline-none transition-shadow focus:ring-2 ${dark ? "bg-zinc-950 border-zinc-700 text-zinc-100 focus:ring-blue-500/30" : "bg-white border-stone-300 text-stone-900 focus:ring-blue-700/25"}`;
+  const labelCls = `flex flex-col gap-1.5 text-[13px] font-semibold ${dark ? "text-zinc-300" : "text-stone-700"}`;
+  const btnCls = "pl-interactive flex h-[50px] w-full items-center justify-center gap-2.5 rounded-lg bg-stone-950 text-[15.5px] font-semibold text-white transition-colors hover:bg-stone-800 disabled:opacity-50";
 
   return (
-    <div className="flex min-h-[85vh] items-center justify-center p-6">
-      <div className={`w-full max-w-sm rounded-2xl border p-8 text-center ${dark ? "bg-zinc-900 border-zinc-800 shadow-xl" : "bg-white border-stone-200 shadow-lg"}`}>
-        <div className="mb-6 flex flex-col items-center">
-          <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-800 text-white shadow-lg">
-            <Car size={22} />
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      <section className="relative flex flex-col justify-between overflow-hidden bg-[#0B0E13] px-6 py-6 text-white lg:flex-[1.1] lg:px-14 lg:py-11">
+        <svg aria-hidden="true" viewBox="0 0 600 820" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 hidden h-full w-full lg:block">
+          <g fill="none" stroke="#1E2530" strokeWidth="1">
+            {[140, 280, 420, 560, 700].map((y) => <line key={y} x1="0" y1={y} x2="600" y2={y} />)}
+            {[100, 200, 300, 400, 500].map((x) => <line key={x} x1={x} y1="0" x2={x} y2="820" />)}
+          </g>
+          <path d="M-20 640 C 120 640 160 520 280 520 S 440 420 620 380" fill="none" stroke="#6AA3FF" strokeWidth="1.5" opacity="0.9" />
+          <circle cx="280" cy="520" r="5" fill="#6AA3FF" />
+          <circle cx="280" cy="520" r="14" fill="none" stroke="#6AA3FF" strokeOpacity="0.35" />
+        </svg>
+        <div className="relative flex items-center gap-[11px]">
+          <span className="font-display flex h-9 w-9 items-center justify-center rounded-lg bg-blue-700 text-[21px] font-black text-white" style={{ fontStretch: "112%", letterSpacing: "-0.04em" }}>P</span>
+          <span className="font-display text-[22px] font-extrabold" style={{ fontStretch: "112%", letterSpacing: "-0.02em" }}>
+            Parc<span className="text-blue-400">Live</span>
           </span>
-          <div className={`text-2xl font-semibold tracking-tight ${dark ? "text-zinc-50" : "text-stone-900"}`}>
-            Parc<span className={dark ? "text-blue-400" : "text-blue-700"}>Live</span>
-          </div>
-          <div className={`mt-1 text-sm ${dark ? "text-zinc-400" : "text-stone-500"}`}>Le parc Ford Caen, en temps réel</div>
         </div>
-        {mode === "login" ? (
-          <>
-            <p className={`mb-4 text-sm ${dark ? "text-zinc-500" : "text-stone-400"}`}>Connectez-vous avec votre adresse professionnelle.</p>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && submit()}
-              placeholder="prenom.nom@groupe-legrand.fr"
-              autoFocus
-              autoCapitalize="off"
-              className={inputCls}
-            />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && submit()}
-              placeholder="Mot de passe"
-              className={`mt-2 ${inputCls} ${error ? "border-rose-500 focus:ring-rose-500/30" : ""}`}
-            />
-            {error && <div className="mt-2 text-xs font-semibold text-rose-500">{error}</div>}
-            <button onClick={submit} disabled={checking} className="pl-interactive mt-3 w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-50">
-              {checking ? "Connexion…" : "Se connecter"}
-            </button>
-            <button
-              onClick={() => { setMode("reset"); setError(""); setResetSent(false); }}
-              className={`mt-3 text-xs underline-offset-2 hover:underline ${dark ? "text-zinc-500" : "text-stone-400"}`}
-            >
-              Mot de passe oublié ?
-            </button>
-          </>
-        ) : (
-          <>
-            <p className={`mb-4 mt-1 text-sm ${dark ? "text-zinc-500" : "text-stone-400"}`}>
-              Saisissez votre email, nous vous envoyons un lien pour réinitialiser votre mot de passe.
-            </p>
-            {resetSent ? (
-              <div className={`rounded-lg border px-3 py-3 text-sm ${dark ? "border-emerald-800 bg-emerald-500/10 text-emerald-300" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
-                Email envoyé — vérifiez votre boîte de réception (et vos spams).
+        <div className="relative hidden max-w-[520px] lg:block">
+          <div className="mb-5 font-mono text-[12px] uppercase tracking-[0.14em] text-[#8A93A3]">Pilotage du parc véhicules</div>
+          <h1 className="font-display text-[72px] font-extrabold leading-[0.96]" style={{ fontStretch: "120%", letterSpacing: "-0.035em" }}>
+            Le parc,<br />en direct.
+          </h1>
+          <p className="mt-6 max-w-[440px] text-[17px] leading-relaxed text-[#B6BECC]">
+            Stock, logistique, dossiers et livraisons de tous les sites au même endroit, à jour à la minute.
+          </p>
+        </div>
+        <div className="relative mt-6 text-[13px] text-[#8A93A3] lg:mt-0">Ford · Normandie</div>
+      </section>
+
+      <section className={`flex flex-1 items-center justify-center px-6 py-10 lg:px-8 ${dark ? "bg-zinc-950" : "bg-stone-50"}`}>
+        <div className="w-full max-w-[400px]">
+          {mode === "login" ? (
+            <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+              <div>
+                <h2 className={`font-display text-[34px] font-extrabold ${dark ? "text-zinc-50" : "text-stone-900"}`} style={{ fontStretch: "112%", letterSpacing: "-0.025em" }}>Connexion</h2>
+                <p className={`mt-2.5 text-[15px] ${dark ? "text-zinc-400" : "text-stone-600"}`}>Utilisez l'adresse fournie par votre concession.</p>
               </div>
-            ) : (
-              <>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && submitReset()}
-                  placeholder="prenom.nom@groupe-legrand.fr"
-                  autoFocus
-                  autoCapitalize="off"
-                  className={inputCls}
-                />
-                {error && <div className="mt-2 text-xs font-semibold text-rose-500">{error}</div>}
-                <button onClick={submitReset} disabled={checking} className="pl-interactive mt-3 w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-50">
-                  {checking ? "Envoi…" : "Envoyer le lien"}
-                </button>
-              </>
-            )}
-            <button
-              onClick={() => { setMode("login"); setError(""); }}
-              className={`mt-3 text-xs underline-offset-2 hover:underline ${dark ? "text-zinc-500" : "text-stone-400"}`}
-            >
-              Retour à la connexion
-            </button>
-          </>
-        )}
-      </div>
+              <label className={labelCls}>Adresse e-mail
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom.nom@groupe-legrand.fr" autoFocus autoCapitalize="off" autoComplete="username" className={inputCls} />
+              </label>
+              <label className={labelCls}>Mot de passe
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" autoComplete="current-password" className={`${inputCls} ${error ? "border-rose-500 focus:ring-rose-500/30" : ""}`} />
+              </label>
+              {error && <div role="alert" className="-mt-2 text-[13px] font-semibold text-rose-600">{error}</div>}
+              <button type="submit" disabled={checking} className={btnCls}>
+                {checking ? "Connexion…" : <>Se connecter <ChevronRight size={18} className="text-blue-400" strokeWidth={2.4} /></>}
+              </button>
+              <button type="button" onClick={() => { setMode("reset"); setError(""); setResetSent(false); }} className={`self-start text-[13px] underline underline-offset-4 ${dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-600 hover:text-stone-900"}`}>
+                Mot de passe oublié
+              </button>
+              <div className={`border-t pt-4 text-[13px] leading-relaxed ${dark ? "border-zinc-800 text-zinc-500" : "border-stone-200 text-stone-500"}`}>
+                Pas de compte ? Demandez un accès à votre responsable de site.
+              </div>
+            </form>
+          ) : (
+            <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); submitReset(); }}>
+              <div>
+                <h2 className={`font-display text-[30px] font-extrabold ${dark ? "text-zinc-50" : "text-stone-900"}`} style={{ fontStretch: "112%", letterSpacing: "-0.025em" }}>Mot de passe oublié</h2>
+                <p className={`mt-2.5 text-[15px] ${dark ? "text-zinc-400" : "text-stone-600"}`}>Saisissez votre email, nous vous envoyons un lien pour réinitialiser votre mot de passe.</p>
+              </div>
+              {resetSent ? (
+                <div className={`rounded-lg border px-3.5 py-3 text-sm ${dark ? "border-emerald-800 bg-emerald-500/10 text-emerald-300" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+                  Email envoyé — vérifiez votre boîte de réception (et vos spams).
+                </div>
+              ) : (
+                <>
+                  <label className={labelCls}>Adresse e-mail
+                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom.nom@groupe-legrand.fr" autoFocus autoCapitalize="off" className={inputCls} />
+                  </label>
+                  {error && <div role="alert" className="-mt-2 text-[13px] font-semibold text-rose-600">{error}</div>}
+                  <button type="submit" disabled={checking} className={btnCls}>{checking ? "Envoi…" : "Envoyer le lien"}</button>
+                </>
+              )}
+              <button type="button" onClick={() => { setMode("login"); setError(""); }} className={`self-start text-[13px] underline underline-offset-4 ${dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-600 hover:text-stone-900"}`}>
+                Retour à la connexion
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
@@ -9096,7 +9245,7 @@ function ProspectionTab({ dark, currentUserName, readOnly, canImport, isManager,
           <button
             key={k}
             onClick={() => setVue(k)}
-            className={`pl-interactive flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium ${vue === k ? (dark ? "bg-blue-500/10 text-blue-300" : "bg-blue-50 text-blue-700") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`}
+            className={`pl-interactive flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium ${vue === k ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`}
           >
             {l}
             {k === "jour" && dueCount > 0 && (
@@ -11545,7 +11694,7 @@ function MarketingTab({ dark, me, readOnly = false, sites = null, budgetSites = 
                 role="tab"
                 aria-selected={vueEff === k}
                 onClick={() => changeVue(k)}
-                className={`pl-interactive flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${vueEff === k ? (dark ? "bg-blue-500/10 text-blue-300" : "bg-blue-50 text-blue-700") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`}
+                className={`pl-interactive flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ${vueEff === k ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`}
               >
                 <Icon size={15} aria-hidden="true" />
                 {l}
@@ -13663,7 +13812,7 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
       <div className="flex flex-wrap items-center gap-3">
         <div className={`flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border p-1 ${dark ? "border-zinc-800 bg-zinc-900/60" : "border-stone-200 bg-white shadow-sm"}`} style={{ scrollbarWidth: "none" }}>
           {views.map(([k, label]) => (
-            <button key={k} onClick={() => { setVue(k); if (k !== "equipe") setFicheNom(""); }} className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${vue === k ? (dark ? "bg-blue-500/10 text-blue-300" : "bg-blue-50 text-blue-700") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`}>{label}</button>
+            <button key={k} onClick={() => { setVue(k); if (k !== "equipe") setFicheNom(""); }} className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${vue === k ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`}>{label}</button>
           ))}
         </div>
         {isAdmin && (
@@ -15254,7 +15403,7 @@ function LivraisonTab({ dark, droit, vehicles, vendeursList, canUndoChampagne, s
   if (data.error) {
     return <EmptyState dark={dark} icon={AlertTriangle} title="Impossible de charger En livraison" subtitle={`${data.error} — vérifiez que le script livraisons.sql a bien été exécuté dans Supabase.`} />;
   }
-  const seg = (on) => `rounded-lg px-2.5 py-1 text-sm font-semibold ${on ? (dark ? "bg-blue-500/10 text-blue-300" : "bg-blue-50 text-blue-700") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`;
+  const seg = (on) => `rounded-lg px-2.5 py-1 text-sm font-semibold ${on ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -16395,12 +16544,6 @@ export default function App() {
   return (
     <div
       className={`min-h-screen w-full font-sans ${dark ? "bg-zinc-950 text-zinc-200" : "bg-stone-50 text-stone-800"}`}
-      style={{
-        backgroundImage: dark
-          ? "radial-gradient(1100px circle at 85% -15%, rgba(59,130,246,0.09), transparent 55%)"
-          : "radial-gradient(1100px circle at 85% -15%, rgba(37,99,235,0.05), transparent 55%)",
-        backgroundRepeat: "no-repeat",
-      }}
     >
       <style>{`
         @keyframes plFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
@@ -16451,7 +16594,28 @@ export default function App() {
         </div>
       ) : (
         <>
+      <div className="lg:flex">
+      <aside className="hidden border-r border-[#1E2530] bg-[#0B0E13] lg:sticky lg:top-0 lg:block lg:h-screen lg:w-[232px] lg:shrink-0">
+        <Sidebar
+          dark={dark}
+          tab={tab}
+          setTab={setTab}
+          accidentCount={accidents.length}
+          dossierUnmatchedCount={dossiers.filter((d) => !d.vehicle).length}
+          permissions={permissions}
+          vendorName={vendorName}
+          roleLabel={(isSuperAdmin(vendorName) ? "Accès complet" : findVendeur(vendeursList, vendorName)?.role || "Vendeur") + (mySiteScope ? ` · ${mySiteScope}` : "")}
+          canProspect={canProspect}
+          canMarketing={canMarketing}
+          rdvMe={rdvMe}
+          rdvOverdueCount={rdvOverdueCount}
+          canLivraison={!!livraisonDroit}
+          canNoel={noelMember === true}
+        />
+      </aside>
+      <div className="min-w-0 flex-1">
       <TopBar
+        crumb={(() => { const it = buildNavItems(permissions, 0, canProspect, canMarketing, rdvMe, 0, !!livraisonDroit, noelMember === true).find((x) => x.id === tab); return it ? [it.group, it.label] : null; })()}
         dark={dark}
         setDark={setDark}
         vendorName={vendorName}
@@ -16493,28 +16657,11 @@ export default function App() {
       ) : ordersData.length === 0 ? (
         <ImportGate dark={dark} onImport={handleImport} onImportDossiers={handleImportDossiers} />
       ) : (
-        <div className="mx-auto w-full max-w-[1400px] px-4 pb-12 pt-6 md:px-8">
-          <div className="mb-6 lg:hidden">
+        <div className="mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 md:px-8 lg:pb-12 lg:pt-8">
+          <div className="lg:hidden">
             <Tabs dark={dark} tab={tab} setTab={setTab} accidentCount={accidents.length} dossierUnmatchedCount={dossiers.filter((d) => !d.vehicle).length} permissions={permissions} vendorName={vendorName} canProspect={canProspect} canMarketing={canMarketing} rdvMe={rdvMe} rdvOverdueCount={rdvOverdueCount} canLivraison={!!livraisonDroit} canNoel={noelMember === true} />
           </div>
-          <div className="flex items-start gap-8">
-            <div className="hidden lg:block">
-              <Sidebar
-                dark={dark}
-                tab={tab}
-                setTab={setTab}
-                accidentCount={accidents.length}
-                dossierUnmatchedCount={dossiers.filter((d) => !d.vehicle).length}
-                permissions={permissions}
-                vendorName={vendorName}
-                canProspect={canProspect}
-                canMarketing={canMarketing}
-                rdvMe={rdvMe}
-                rdvOverdueCount={rdvOverdueCount}
-                canLivraison={!!livraisonDroit}
-                canNoel={noelMember === true}
-              />
-            </div>
+          <div>
             <div key={tab} className="pl-fade-in min-w-0 flex-1 space-y-6">
           {(() => {
             const meta = {
@@ -16526,7 +16673,7 @@ export default function App() {
               reglages: ["Réglages", "Vendeurs, sites, alertes et sauvegardes"],
               rdv: rdvMe ? (rdvMe.role === "admin" ? ["Rapports RDV", "Rendez-vous clients et suivi par vendeur"] : ["Mes rendez-vous", "Votre journée et votre suivi"]) : null,
             }[tab];
-            return meta ? <PageHeader dark={dark} title={meta[0]} subtitle={meta[1]} /> : null;
+            return meta ? <PageHeader dark={dark} title={meta[0]} subtitle={meta[1]} eyebrow={(buildNavItems(permissions, 0, canProspect, canMarketing, rdvMe, 0, !!livraisonDroit, noelMember === true).find((x) => x.id === tab) || {}).group} /> : null;
           })()}
 
           {tab === "logistique" ? (
@@ -16640,7 +16787,7 @@ export default function App() {
                     key={it.id}
                     onClick={() => setDossiersSubTab(it.id)}
                     className={`pl-interactive flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium ${
-                      dossiersSubTab === it.id ? (dark ? "bg-blue-500/10 text-blue-300" : "bg-blue-50 text-blue-700") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"
+                      dossiersSubTab === it.id ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"
                     }`}
                   >
                     {it.label}
@@ -16706,7 +16853,9 @@ export default function App() {
             />
           ) : (
             <>
+              <VehicleKpiStrip dark={dark} stats={dashboardStats} onGo={goToVehicles} />
               <FilterBar
+                statusCounts={(() => { const c = { all: visibleVehicles.length }; visibleVehicles.forEach((v) => { c[v.baseStatus] = (c[v.baseStatus] || 0) + 1; }); return c; })()}
                 dark={dark}
                 filters={filters}
                 setFilters={setFilters}
@@ -16753,6 +16902,8 @@ export default function App() {
           </div>
         </div>
       )}
+      </div>
+      </div>
 
       {alertsOpen && (
         <AlertsDrawer
