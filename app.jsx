@@ -15036,8 +15036,70 @@ function NoelTab({ vendeursList, showToast, onClose }) {
   );
 }
 
+// Export PDF de la liste des véhicules, rangée par boule (rouge, argent, or).
+async function noelExportVehiculesPdf(list) {
+  const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const W = 210, H = 297, M = 12, BOT = H - 14;
+  const COL = { ref: M, des: M + 29, type: M + 128, site: M + 140, jours: W - M };
+  const GROUPS = [
+    { k: "A", nom: "Boule rouge", sub: "moins de 3 mois en stock (VO : moins de 75 jours)", fill: [196, 72, 58], txt: [255, 255, 255] },
+    { k: "B", nom: "Boule argent", sub: "3 à 6 mois en stock (VO : 75 à 120 jours)", fill: [197, 201, 191], txt: [29, 42, 34] },
+    { k: "C", nom: "Boule or", sub: "plus de 6 mois en stock (VO : plus de 120 jours)", fill: [212, 166, 74], txt: [42, 33, 19] },
+    { k: "", nom: "Sans couleur", sub: "", fill: [120, 120, 120], txt: [255, 255, 255] },
+  ];
+  const ORD = { VN: 0, VD: 1, VO: 2 };
+  const cmp = (a, b) => (ORD[a.type] ?? 9) - (ORD[b.type] ?? 9) || String(a.site || "").localeCompare(String(b.site || ""), "fr") || String(a.ref).localeCompare(String(b.ref), "fr");
+  const today = new Date().toLocaleDateString("fr-FR");
+  let y = M;
+  const footer = () => {
+    const n = doc.getNumberOfPages();
+    for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(130); doc.text(`Boules de Noël · ${today}`, M, H - 7); doc.text(`Page ${i} / ${n}`, W - M, H - 7, { align: "right" }); }
+  };
+  doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.setTextColor(30);
+  doc.text("Boules de Noël — véhicules", M, y + 6);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(100);
+  y += 12;
+  const counts = GROUPS.map((g) => ({ ...g, n: list.filter((v) => (v.liste || "") === g.k).length })).filter((g) => g.n);
+  doc.text(`${list.length} véhicules · ${counts.map((g) => `${g.nom.replace("Boule ", "")} ${g.n}`).join(" · ")} · édité le ${today}`, M, y);
+  y += 8;
+  const band = (g, cont) => {
+    doc.setFillColor(...g.fill); doc.roundedRect(M, y, W - 2 * M, 8, 1.5, 1.5, "F");
+    doc.setTextColor(...g.txt); doc.setFont("helvetica", "bold"); doc.setFontSize(11);
+    const n = list.filter((v) => (v.liste || "") === g.k).length;
+    doc.text(`${g.nom} — ${n} véhicule${n > 1 ? "s" : ""}${cont ? " (suite)" : ""}`, M + 3, y + 5.5);
+    if (g.sub && !cont) { doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(g.sub, W - M - 3, y + 5.3, { align: "right" }); }
+    y += 12;
+    doc.setTextColor(120); doc.setFont("helvetica", "bold"); doc.setFontSize(7.5);
+    doc.text("RÉFÉRENCE", COL.ref, y); doc.text("DÉSIGNATION", COL.des, y); doc.text("TYPE", COL.type, y); doc.text("SITE", COL.site, y); doc.text("JOURS", COL.jours, y, { align: "right" });
+    y += 1.6; doc.setDrawColor(200); doc.setLineWidth(0.2); doc.line(M, y, W - M, y); y += 3.6;
+  };
+  GROUPS.forEach((g) => {
+    const items = list.filter((v) => (v.liste || "") === g.k).sort(cmp);
+    if (!items.length) return;
+    if (y + 30 > BOT) { doc.addPage(); y = M; }
+    band(g, false);
+    items.forEach((v) => {
+      const res = v.infos && v.infos.reserve_le;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);
+      const lines = doc.splitTextToSize(`${res ? "[Réservé] " : ""}${v.designation || ""}`, 94).slice(0, 2);
+      const h = lines.length * 3.7 + 1.6;
+      if (y + h > BOT) { doc.addPage(); y = M; band(g, true); }
+      doc.setTextColor(res ? 150 : 30); doc.setFont("helvetica", "bold"); doc.text(String(v.ref), COL.ref, y);
+      doc.setFont("helvetica", "normal"); doc.text(lines, COL.des, y);
+      doc.setTextColor(res ? 150 : 60); doc.text(v.type || "", COL.type, y); doc.text(String(v.site || "—"), COL.site, y);
+      doc.text(v.infos && v.infos.jours_stock != null ? String(v.infos.jours_stock) : "", COL.jours, y, { align: "right" });
+      y += h;
+      doc.setDrawColor(235); doc.setLineWidth(0.1); doc.line(M, y - 2.4, W - M, y - 2.4);
+    });
+    y += 5;
+  });
+  footer();
+  doc.save(`boules-de-noel-vehicules-${new Date().toISOString().slice(0, 10)}.pdf`);
+}
 // Export Excel de la liste des véhicules de l'opération (tels qu'affichés : filtres de type, réservation et recherche).
-function noelExportVehicules(list) {
+async function noelExportVehicules(list) {
+  const XLSX = await loadXLSX();
   const rows = list.map((v) => ({
     "Référence": v.ref, "Désignation": v.designation || "", "Type": v.type || "", "Site": v.site || "",
     "Boule": v.liste ? NOEL_CHIP[v.liste].label : "", "Jours en stock": v.infos && v.infos.jours_stock != null ? v.infos.jours_stock : "",
@@ -15107,7 +15169,8 @@ function NoelVehicules({ dark, d, showToast }) {
       <div className="flex flex-wrap items-center gap-2">
         <input className={`${s.input} !w-auto min-w-[180px] flex-1`} placeholder="Rechercher dans la liste…" value={q} onChange={(e) => setQ(e.target.value)} />
         <label className={`${s.primaryBtn} cursor-pointer`}><Upload size={14} className="mr-1 inline" />Importer la liste<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} /></label>
-        {list.length > 0 && <button className={s.ghostBtn} onClick={() => noelExportVehicules(list)}><Download size={14} className="mr-1 inline" />Exporter ({list.length})</button>}
+        {list.length > 0 && <button className={s.ghostBtn} onClick={() => noelExportVehicules(list)}><Download size={14} className="mr-1 inline" />Excel ({list.length})</button>}
+        {list.length > 0 && <button className={s.ghostBtn} onClick={() => noelExportVehiculesPdf(list).catch((e) => showToast(`Export PDF impossible : ${e.message || e}`, { type: "error" }))}><FileText size={14} className="mr-1 inline" />PDF par boule</button>}
         {d.vehicules.length > 0 && <button className="text-sm font-semibold text-[#f0a999]" onClick={() => { if (window.confirm(`Vider la liste (${d.vehicules.length} véhicules) ? Les ventes déjà saisies sont conservées.`)) d.clearVehicules().catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>Vider</button>}
       </div>
       {preview && (
