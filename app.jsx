@@ -12018,6 +12018,8 @@ const RDV_TYPES = ["Showroom", "Reprise", "Essai", "Livraison", "Autre"];
 const RDV_SOURCES = ["Internet", "Téléphone", "Passage showroom", "Parrainage", "Prospection", "Réseaux sociaux", "Salon / événement", "Autre"];
 const RDV_MOTIFS = ["Prix", "Pas de reprise", "Financement refusé", "Délai", "Injoignable", "Autre"];
 const RDV_EXCLUDED_ROLES = ["Secrétariat", "Préparateur", "Marketing"];
+const RDV_SITE = "Ford St-Lô"; // le module Rapports RDV ne concerne que l'équipe de Saint-Lô
+const rdvIsTeam = (v) => v.site === RDV_SITE && !RDV_EXCLUDED_ROLES.includes(v.role);
 const RDV_PERIODS = [
   { k: "semaine", label: "Cette semaine" },
   { k: "semaine-1", label: "Semaine dernière" },
@@ -13798,7 +13800,7 @@ function RdvGestion({ dark, rdv, vendeursList, vendeurNames, now, today, showToa
     catch (e) { showToast(`Impossible : ${e.message || e}`, { type: "error" }); }
   };
   const memberNames = new Set(rdv.members.map((m) => m.nom));
-  const candidates = vendeursList.filter((v) => !RDV_EXCLUDED_ROLES.includes(v.role) && !memberNames.has(v.nom));
+  const candidates = vendeursList.filter((v) => rdvIsTeam(v) && !memberNames.has(v.nom));
   const objBy = new Map(rdv.objectifs.map((o) => [o.commercial, o]));
   const trash = rdv.rows.filter((r) => r.deleted_at).sort((a, b) => new Date(b.deleted_at) - new Date(a.deleted_at));
   const movable = from ? rdv.rows.filter((r) => !r.deleted_at && r.commercial === from && r.statut === "À venir" && !rdvIsOverdue(r, now)) : [];
@@ -13993,7 +13995,7 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
 
   const vehicleByOrder = useMemo(() => new Map(vehicles.map((v) => [normalizeOrderNum(v.orderNumber), v])), [vehicles]);
   const vendeurNames = useMemo(() => {
-    const set = new Set(vendeursList.filter((v) => !RDV_EXCLUDED_ROLES.includes(v.role)).map((v) => v.nom));
+    const set = new Set(vendeursList.filter(rdvIsTeam).map((v) => v.nom));
     rdv.rows.forEach((r) => { if (r.commercial) set.add(r.commercial); });
     return [...set].sort((a, b) => a.localeCompare(b, "fr"));
   }, [vendeursList, rdv.rows]);
