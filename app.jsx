@@ -9462,11 +9462,11 @@ function ProspectionTab({ dark, currentUserName, readOnly, canImport, isManager,
           ) : (
             <span className={`rounded-md border px-2 py-1 text-[10.5px] font-semibold uppercase tracking-widest ${dark ? "border-zinc-700 text-zinc-400" : "border-stone-300 text-stone-500"}`}>{site}</span>
           )}
-          {(team.length > 2 || teamIds.length > 1) && <select value={scope} onChange={(e) => setScope(e.target.value)} className={inputCls}>
+          {(team.length > 2 || teamIds.length > 1 || (isManager && team.length > 1)) && <select value={scope} onChange={(e) => setScope(e.target.value)} className={inputCls}>
             <option value="">Toute l'équipe</option>
-            <optgroup label="Par équipe">
+            {teamIds.length > 0 && <optgroup label="Par équipe">
               {teamIds.map((t) => <option key={t} value={`team:${t}`}>{teamLabel(t)}</option>)}
-            </optgroup>
+            </optgroup>}
             <optgroup label="Par commercial">
               {team.map((n) => <option key={n}>{n}</option>)}
             </optgroup>
