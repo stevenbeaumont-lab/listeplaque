@@ -14138,7 +14138,7 @@ function useLivraisonAccess(userId) {
 // NOEL-HELPERS-START
 const NOEL_DEBUT = "2026-12-01";
 const NOEL_FIN = "2026-12-31";
-const NOEL_SITES = ["Lisieux", "Cherbourg", "Saint-Lô", "Pont Audemer", "Bernay", "Caen VN", "Caen VO"];
+const NOEL_SITES = ["Lisieux", "Cherbourg", "Saint-Lô", "Pont Audemer", "Bernay", "Caen"];
 const NOEL_TYPES = ["VN", "VD", "VO"];
 const NOEL_LISTES = {
   A: { nom: "Rouges", plage: "5 à 20 €", dist: [[5, 20], [10, 20], [15, 20], [20, 20]] },
@@ -14271,11 +14271,11 @@ function noelListeAnciennete(type, jours) {
   const [s1, s2] = type === "VO" ? [75, 120] : [90, 180];
   return j < s1 ? "A" : j <= s2 ? "B" : "C";
 }
-// Site du fichier (« FORD CAEN », « FORD / SUZUKI BERNAY »…) vers les sites de l'opération ; Caen dépend du type (VO = Caen VO, sinon Caen VN).
+// Site du fichier (« FORD CAEN », « FORD / SUZUKI BERNAY »…) vers les sites de l'opération ; Caen : un seul site (VN et VO ensemble).
 function noelMapSite(raw, type) {
   const s = String(raw == null ? "" : raw).trim().toLowerCase();
   if (!s) return null;
-  if (s.includes("caen")) return type === "VO" ? "Caen VO" : "Caen VN";
+  if (s.includes("caen")) return "Caen";
   if (s.includes("lisieux")) return "Lisieux";
   if (s.includes("cherbourg")) return "Cherbourg";
   if (/(saint|st)[- ]?l[oô]\b/.test(s)) return "Saint-Lô";
