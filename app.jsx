@@ -883,7 +883,7 @@ function buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarke
     canMarketing && { id: "marketing", label: "Marketing", group: "Commercial" },
     canLivraison && { id: "livraison", label: "En livraison", group: "Commercial" },
     canNoel && { id: "noel", label: "Boules de Noël", group: "Commercial" },
-    rdvMe && { id: "rdv", label: rdvMe.role === "admin" ? "Rapports RDV" : "Mes RDV", group: "Commercial", beta: true, count: rdvOverdueCount },
+    rdvMe && { id: "rdv", label: rdvMe.role === "admin" ? "Rapports RDV" : "Mes RDV", group: "Commercial", count: rdvOverdueCount },
     permissions.dashboard && { id: "dashboard", label: "Tableau de bord", group: "Pilotage" },
     permissions.vendeurs && { id: "reglages", label: "Réglages", group: "Administration" },
   ].filter(Boolean);
@@ -912,7 +912,7 @@ function Sidebar({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, perm
             {g.items.map((it) => {
               const Icon = NAV_ICONS[it.id];
               const active = tab === it.id;
-              const showBeta = it.beta && !it.count && (isSuperAdmin(vendorName) || it.id === "marketing" || it.id === "rdv" || it.id === "livraison");
+              const showBeta = it.beta && !it.count && (isSuperAdmin(vendorName) || it.id === "marketing" || it.id === "livraison");
               return (
                 <button
                   key={it.id}
@@ -12009,7 +12009,7 @@ function MarketingTab({ dark, me, readOnly = false, sites = null, budgetSites = 
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// Rapports RDV (bêta) — rendez-vous clients créés par l'administrateur, suivi par les commerciaux.
+// Rapports RDV — rendez-vous clients créés par l'administrateur, suivi par les commerciaux.
 // Tables Supabase protégées par RLS (voir sql/rdv.sql).
 // ═════════════════════════════════════════════════════════════════════════════
 // RDV-LOGIC-START
