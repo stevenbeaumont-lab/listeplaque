@@ -14388,6 +14388,18 @@ function useNoel() {
       }
       await load();
     },
+    // Remplace uniquement les véhicules des types importés (VN, VD ou VO) : les autres listes restent intactes, et les réservations déjà marquées sont conservées.
+    replaceVehicules: async (types, rows) => {
+      const kept = new Map(vehicules.filter((v) => types.includes(v.type) && v.infos && v.infos.reserve_le).map((v) => [`${v.type}|${v.ref}`, v.infos.reserve_le]));
+      const del = await supabase.from("noel_vehicules").delete().in("type", types);
+      if (del.error) throw del.error;
+      const merged = rows.map((r) => (kept.has(`${r.type}|${r.ref}`) ? { ...r, infos: { ...(r.infos || {}), reserve_le: kept.get(`${r.type}|${r.ref}`) } } : r));
+      for (let i = 0; i < merged.length; i += 200) {
+        const r = await supabase.from("noel_vehicules").insert(merged.slice(i, i + 200));
+        if (r.error) throw r.error;
+      }
+      await load();
+    },
     deleteVehicule: (id) => run(supabase.from("noel_vehicules").delete().eq("id", id)),
     // Marque un véhicule comme réservé avant l'opération (il sort alors du décompte et de la saisie des ventes) ou le remet dans la liste.
     reserveVehicule: (v, reserve) => { const infos = { ...(v.infos || {}) }; if (reserve) infos.reserve_le = new Date().toISOString().slice(0, 10); else delete infos.reserve_le; return run(supabase.from("noel_vehicules").update({ infos }).eq("id", v.id)); },
@@ -15024,6 +15036,19 @@ function NoelTab({ vendeursList, showToast, onClose }) {
   );
 }
 
+// Export Excel de la liste des véhicules de l'opération (tels qu'affichés : filtres de type, réservation et recherche).
+function noelExportVehicules(list) {
+  const rows = list.map((v) => ({
+    "Référence": v.ref, "Désignation": v.designation || "", "Type": v.type || "", "Site": v.site || "",
+    "Boule": v.liste ? NOEL_CHIP[v.liste].label : "", "Jours en stock": v.infos && v.infos.jours_stock != null ? v.infos.jours_stock : "",
+    "Réservé avant l'opération": v.infos && v.infos.reserve_le ? v.infos.reserve_le : "",
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws["!cols"] = [{ wch: 14 }, { wch: 70 }, { wch: 6 }, { wch: 14 }, { wch: 10 }, { wch: 14 }, { wch: 22 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Véhicules");
+  XLSX.writeFile(wb, `boules-de-noel-vehicules-${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
 function NoelVehicules({ dark, d, showToast }) {
   const s = noelStyles();
   const [preview, setPreview] = useState(null);
@@ -15047,8 +15072,8 @@ function NoelVehicules({ dark, d, showToast }) {
   const doImport = async (replace) => {
     setBusy(true);
     try {
-      if (replace) await d.clearVehicules();
-      await d.addVehicules(preview.rows);
+      if (replace) await d.replaceVehicules([...new Set(preview.rows.map((r) => r.type).filter(Boolean))], preview.rows);
+      else await d.addVehicules(preview.rows);
       showToast(`${preview.rows.length} véhicules importés`);
       setPreview(null);
     } catch (err) { showToast(`Import impossible : ${err.message || err}`, { type: "error" }); }
@@ -15082,6 +15107,7 @@ function NoelVehicules({ dark, d, showToast }) {
       <div className="flex flex-wrap items-center gap-2">
         <input className={`${s.input} !w-auto min-w-[180px] flex-1`} placeholder="Rechercher dans la liste…" value={q} onChange={(e) => setQ(e.target.value)} />
         <label className={`${s.primaryBtn} cursor-pointer`}><Upload size={14} className="mr-1 inline" />Importer la liste<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} /></label>
+        {list.length > 0 && <button className={s.ghostBtn} onClick={() => noelExportVehicules(list)}><Download size={14} className="mr-1 inline" />Exporter ({list.length})</button>}
         {d.vehicules.length > 0 && <button className="text-sm font-semibold text-[#f0a999]" onClick={() => { if (window.confirm(`Vider la liste (${d.vehicules.length} véhicules) ? Les ventes déjà saisies sont conservées.`)) d.clearVehicules().catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>Vider</button>}
       </div>
       {preview && (
@@ -15090,7 +15116,7 @@ function NoelVehicules({ dark, d, showToast }) {
           <div className="flex flex-wrap items-center gap-2 text-xs"><span>Type de la liste :</span><select className={`${s.input} !w-auto`} value={preview.type} onChange={(e) => changeType(e.target.value)}>{NOEL_TYPES.map((x) => <option key={x}>{x}</option>)}</select><span className={s.sub}>Rouge : {preview.rows.filter((r) => r.liste === "A").length} · Argent : {preview.rows.filter((r) => r.liste === "B").length} · Or : {preview.rows.filter((r) => r.liste === "C").length} · sans couleur : {preview.rows.filter((r) => !r.liste).length}</span></div>
           <div className={`text-xs ${s.sub}`}>Exemple : {preview.rows.slice(0, 3).map((r) => `${r.ref}${r.designation ? ` — ${r.designation}` : ""}${r.liste ? ` (${r.liste})` : ""}`).join(" · ")}</div>
           <div className="flex gap-2">
-            <button className={s.primaryBtn} disabled={busy} onClick={() => doImport(!!d.vehicules.length && window.confirm("Remplacer la liste existante ? (Annuler = ajouter à la suite)"))}>Importer</button>
+            <button className={s.primaryBtn} disabled={busy} onClick={() => { const ts = [...new Set(preview.rows.map((r) => r.type).filter(Boolean))]; const n = d.vehicules.filter((v) => ts.includes(v.type)).length; doImport(n > 0 && window.confirm(`Remplacer les ${n} véhicules ${ts.join(" / ")} existants par cette liste ? Les autres listes ne sont pas touchées. (Annuler = ajouter à la suite)`)); }}>Importer</button>
             <button className={s.ghostBtn} onClick={() => setPreview(null)}>Annuler</button>
           </div>
         </div>
