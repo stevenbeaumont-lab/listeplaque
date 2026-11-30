@@ -14825,7 +14825,7 @@ function NoelCelebration({ info, onDone }) {
   );
 }
 
-function NoelFete({ vendeursList, showToast, onClose }) {
+function NoelTab({ vendeursList, showToast, onClose }) {
   const dark = true;
   const s = noelStyles();
   useEffect(() => {
@@ -14872,7 +14872,7 @@ function NoelFete({ vendeursList, showToast, onClose }) {
       <NoelCelebration info={celebrate} onDone={() => setCelebrate(null)} />
       <div className="relative z-10 mx-auto max-w-4xl space-y-4 px-4 pb-28 pt-4">
       <div className="flex items-center justify-between gap-3">
-        <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-full border border-[#c9a86a]/60 bg-[#17130f]/60 px-4 py-2 text-sm font-semibold text-[#f4ead8] backdrop-blur-sm transition-colors hover:bg-[#c9a86a]/15"><ChevronLeft size={16} />Retour</button>
+        <button onClick={onClose} className="inline-flex items-center gap-1.5 rounded-full border border-[#c9a86a]/60 bg-[#17130f]/60 px-4 py-2 text-sm font-semibold text-[#f4ead8] backdrop-blur-sm transition-colors hover:bg-[#c9a86a]/15"><ChevronLeft size={16} />Retour à ParcLive</button>
         <span className="hidden text-[11px] font-semibold uppercase tracking-[0.24em] text-[#f4ead8]/60 sm:block">Ford Saint-Lô · Boules de Noël</span>
       </div>
       <div className="relative overflow-hidden rounded-2xl border border-[#c9a86a]/30 bg-[#17130f]/55 px-4 pb-4 pt-6 text-[#f4ead8] shadow-[0_0_0_5px_rgba(201,168,106,0.06)] backdrop-blur-sm">
@@ -15010,267 +15010,6 @@ function NoelFete({ vendeursList, showToast, onClose }) {
       </div>
     </div>
   );
-}
-
-// ───── Boules de Noël — version « bureau » (dans le site) ; l'écran de fête reste accessible via « Mode fête » ─────
-const NOEL_BALL = { A: "#D8343A", B: "#B8BEC6", C: "#D9A441" };
-const NOEL_NOM = { A: "Rouge", B: "Argent", C: "Or" };
-
-function NoelArbre({ dark, stock }) {
-  const total = stock.A.total + stock.B.total + stock.C.total;
-  const dots = useMemo(() => {
-    const pool = [];
-    ["A", "B", "C"].forEach((k) => { for (let i = 0; i < stock[k].total; i++) pool.push(k); });
-    let seed = 7;
-    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    const left = { A: stock.A.tires, B: stock.B.tires, C: stock.C.tires };
-    // Les boules déjà tirées sont réparties au hasard (stable) parmi celles de leur couleur.
-    const left2 = { A: stock.A.total, B: stock.B.total, C: stock.C.total };
-    const out = [];
-    const pts = [];
-    let rows = 0; while ((rows * (rows + 1)) / 2 < total - 7 && rows < 40) rows++;
-    for (let r = 0; r < rows; r++) for (let c = 0; c <= r; c++) pts.push([260 + (c - r / 2) * 28, 22 + r * 29]);
-    for (let c = 0; c < 7; c++) pts.push([260 + (c - 3) * 28, 22 + rows * 29 + 8]);
-    pts.slice(0, total).forEach(([cx, cy], i) => {
-      const k = pool[i];
-      const p = left[k] / Math.max(1, left2[k]);
-      const sold = left[k] > 0 && rnd() < p;
-      if (sold) left[k]--;
-      left2[k]--;
-      out.push({ cx, cy, k, sold });
-    });
-    return { out, h: 22 + rows * 29 + 40 };
-  }, [stock.A.total, stock.B.total, stock.C.total, stock.A.tires, stock.B.tires, stock.C.tires, total]);
-  const sold = stock.A.tires + stock.B.tires + stock.C.tires;
-  return (
-    <section aria-label="Sapin" className="flex min-w-0 flex-[1_1_520px] flex-col rounded-[14px] bg-[#0B0E13] px-6 pb-5 pt-6 text-white">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B6BECC]">Le sapin · {total} boules</h2>
-        <span className="font-mono text-xs text-[#8A93A3]">{sold} tirée{sold > 1 ? "s" : ""} · {total - sold} restantes</span>
-      </div>
-      <svg viewBox={`0 0 520 ${dots.h}`} role="img" aria-label={`Sapin de ${total} boules, ${sold} tirées`} className="mx-auto mt-2 block w-full max-w-[560px]">
-        {dots.out.map((d, i) => (
-          <circle key={i} cx={d.cx} cy={d.cy} r="9" fill={d.sold ? "none" : NOEL_BALL[d.k]} stroke={d.sold ? "#5A6475" : "none"} strokeWidth="1.5" />
-        ))}
-      </svg>
-      <div className="mt-1.5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[12.5px] text-[#B6BECC]">
-        {["A", "B", "C"].map((k) => <span key={k} className="flex items-center gap-[7px]"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: NOEL_BALL[k] }} />{NOEL_NOM[k]}</span>)}
-        <span className="flex items-center gap-[7px]"><span aria-hidden="true" className="box-border h-2.5 w-2.5 rounded-full border-[1.5px] border-[#5A6475]" />Déjà tirée</span>
-      </div>
-    </section>
-  );
-}
-
-function NoelSobre({ dark, vendeursList, showToast, onFete }) {
-  const d = useNoel();
-  const [view, setView] = useState("boules");
-  const [form, setForm] = useState(null);
-  const [fSite, setFSite] = useState("");
-  const [fListe, setFListe] = useState("");
-  const [q, setQ] = useState("");
-  const [celebrate, setCelebrate] = useState(null);
-  const repart = useMemo(() => noelRepartition(d.vehicules), [d.vehicules]);
-  const stock = useMemo(() => noelStock(d.ventes, repart), [d.ventes, repart]);
-  const vehDispo = useMemo(() => { const n = { A: 0, B: 0, C: 0 }; d.vehicules.forEach((v) => { if (n[v.liste] != null && !(v.infos && v.infos.reserve_le)) n[v.liste]++; }); return n; }, [d.vehicules]);
-  const primes = useMemo(() => noelPrimes(d.ventes), [d.ventes]);
-  const vendeurNames = useMemo(() => {
-    const set = new Set((vendeursList || []).filter((v) => !["Secrétariat", "Préparateur", "Marketing"].includes(v.role)).map((v) => v.nom));
-    d.ventes.forEach((v) => v.vendeur && set.add(v.vendeur));
-    return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr"));
-  }, [vendeursList, d.ventes]);
-  const guard = (fn, msg) => async (...a) => { try { return await fn(...a); } catch (e) { showToast(`${msg} : ${e.message || e}`, { type: "error" }); throw e; } };
-  const saveBrut = guard(d.saveVente, "Enregistrement impossible");
-  const save = async (row, id) => {
-    const prev = id ? d.ventes.find((v) => v.id === id) : null;
-    await saveBrut(row, id);
-    if (row.montant != null && !row.annule && (!prev || prev.montant !== row.montant)) setCelebrate({ montant: row.montant, liste: row.liste, key: Date.now() });
-  };
-  const del = guard(d.deleteVente, "Suppression impossible");
-  const actives = d.ventes.filter((v) => !v.annule);
-  const tires = stock.A.tires + stock.B.tires + stock.C.tires;
-  const totalBoules = stock.A.total + stock.B.total + stock.C.total;
-  const brut = actives.reduce((t, v) => t + (v.montant || 0), 0);
-  const filtered = d.ventes.filter((v) => (!fSite || v.site === fSite) && (!fListe || v.liste === fListe) && (!q.trim() || [v.vendeur, v.vehicule, v.note, v.motif_annulation].some((x) => (x || "").toLowerCase().includes(q.trim().toLowerCase()))));
-  const nbDispo = d.vehicules.filter((v) => !(v.infos && v.infos.reserve_le)).length;
-  const views = [["boules", "Boules"], ["ventes", "Ventes"], ["primes", "Primes"], ["vehicules", `Véhicules${d.vehicules.length ? ` · ${nbDispo}` : ""}`], ["regles", "Règles"]];
-  const ink = dark ? "text-zinc-50" : "text-stone-900";
-  const mut = dark ? "text-zinc-400" : "text-stone-500";
-  const card = dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white";
-  const hr = dark ? "border-zinc-800" : "border-[#ECEEEA]";
-  const h2 = `text-xs font-bold uppercase tracking-[0.12em] ${ink}`;
-  const inputCls = `h-10 rounded-lg border px-3 text-sm outline-none focus:ring-2 ${dark ? "border-zinc-800 bg-zinc-950 text-zinc-200 focus:ring-blue-700/30" : "border-stone-200 bg-white text-stone-800 focus:ring-blue-700/20"}`;
-  const solid = `flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold ${dark ? "bg-zinc-100 text-zinc-950 hover:bg-white" : "bg-stone-950 text-white hover:bg-stone-800"}`;
-  const outline = `flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold ${dark ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800" : "border-stone-200 bg-white text-stone-900 hover:bg-stone-50"}`;
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div>
-          <div className={`mb-2 font-mono text-[11.5px] uppercase tracking-[0.12em] ${dark ? "text-zinc-500" : "text-stone-500"}`}>Opération · 1er – 31 décembre 2026</div>
-          <h1 className={`font-display text-[32px] font-extrabold leading-none sm:text-[44px] ${ink}`}>Boules de Noël</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={onFete} className={outline}><Gift size={15} />Mode fête</button>
-          <button type="button" onClick={() => setForm({})} className={solid}><Plus size={15} />Vente</button>
-        </div>
-      </div>
-
-      <section aria-label="Synthèse" className={`grid grid-cols-3 gap-px overflow-hidden rounded-[10px] border ${dark ? "border-zinc-800 bg-zinc-800" : "border-stone-200 bg-stone-200"}`}>
-        {[["Ventes", actives.length, ""], ["Boules tirées", tires, `/${totalBoules}`], ["Primes brutes", noelEuro(brut), ""]].map(([label, value, suffix]) => (
-          <div key={label} className={`px-4 pb-3.5 pt-4 sm:px-5 sm:pb-4 sm:pt-[18px] ${dark ? "bg-zinc-900" : "bg-white"}`}>
-            <div className={`text-[11px] font-semibold uppercase tracking-widest ${mut}`}>{label}</div>
-            <div className={`font-display mt-2 text-[26px] font-bold leading-none tabular-nums sm:text-[38px] ${ink}`} style={{ fontStretch: "110%", letterSpacing: "-0.03em" }}>{value}{suffix && <span className={`ml-0.5 text-[16px] font-semibold ${mut}`}>{suffix}</span>}</div>
-          </div>
-        ))}
-      </section>
-
-      <div role="group" aria-label="Sections" className={`inline-flex max-w-full flex-wrap gap-0.5 rounded-[9px] p-[3px] ${dark ? "bg-zinc-800" : "bg-[#E6E8E4]"}`}>
-        {views.map(([id, lab]) => (
-          <button key={id} type="button" onClick={() => setView(id)} className={`h-[34px] rounded-[7px] px-3.5 text-[13px] ${view === id ? (dark ? "bg-zinc-100 font-semibold text-zinc-950" : "bg-stone-950 font-semibold text-white") : dark ? "font-medium text-zinc-300 hover:text-white" : "font-medium text-stone-700 hover:text-stone-950"}`}>{lab}</button>
-        ))}
-      </div>
-      {d.error && <div className={`rounded-lg border p-3 text-sm ${dark ? "border-red-500/40 bg-red-500/10 text-red-300" : "border-red-200 bg-red-50 text-red-800"}`}>Chargement impossible : {d.error}</div>}
-
-      {view === "boules" && (
-        <div className="flex flex-wrap items-stretch gap-5">
-          <NoelArbre dark={dark} stock={stock} />
-          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-3.5">
-            <section aria-label="Boules restantes" className={`overflow-hidden rounded-xl border ${card}`}>
-              <h2 className={`px-5 pb-3 pt-4 ${h2}`}>Boules restantes</h2>
-              {["A", "B", "C"].map((l) => {
-                const st = stock[l];
-                return (
-                  <div key={l} className={`flex items-center gap-[18px] border-t px-5 py-4 ${hr}`}>
-                    <span aria-hidden="true" className="h-11 w-11 shrink-0 rounded-full" style={{ background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,.55) 0%, ${NOEL_BALL[l]} 48%)` }} />
-                    <span className="min-w-0 flex-1">
-                      <span className={`block text-[15px] font-bold ${ink}`}>{NOEL_NOM[l]}</span>
-                      <span className={`mt-0.5 block text-[12.5px] ${mut}`}>{vehDispo[l]} véhicule{vehDispo[l] > 1 ? "s" : ""} en liste · {st.tires} tirée{st.tires > 1 ? "s" : ""}</span>
-                      <span aria-hidden="true" className={`mt-2.5 block h-[5px] overflow-hidden rounded-[3px] ${dark ? "bg-zinc-800" : "bg-[#E6E8E4]"}`}><span className="block h-full" style={{ width: `${st.total ? (st.tires / st.total) * 100 : 0}%`, background: NOEL_BALL[l] }} /></span>
-                    </span>
-                    <span className="text-right">
-                      <span className={`font-display block text-[40px] font-bold leading-none tabular-nums ${ink}`} style={{ fontStretch: "110%", letterSpacing: "-0.03em" }}>{st.reste}</span>
-                      <span className={`mt-1 block font-mono text-xs ${mut}`}>sur {st.total}</span>
-                    </span>
-                  </div>
-                );
-              })}
-            </section>
-            <section aria-label="Paliers" className={`rounded-xl border px-5 py-4 ${card}`}>
-              <h2 className={`mb-3 ${h2}`}>Paliers par couleur</h2>
-              <div className="space-y-3">
-                {["A", "B", "C"].map((l) => (
-                  <div key={l}>
-                    <div className={`mb-1.5 flex items-center gap-2 text-[12.5px] font-semibold ${ink}`}><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: NOEL_BALL[l] }} />{NOEL_NOM[l]}</div>
-                    <div className="space-y-1">
-                      {stock[l].paliers.map((p) => (
-                        <div key={p.montant} className="flex items-center gap-3 text-sm">
-                          <span className={`w-14 font-mono text-[13px] font-semibold ${ink}`}>{p.montant} €</span>
-                          <div className="flex flex-1 flex-wrap gap-0.5">{Array.from({ length: p.total }, (_, i) => <span key={i} className="h-2 w-2 rounded-full" style={i < p.tires ? { border: `1.5px solid ${dark ? "#4A5362" : "#C9CDC8"}`, boxSizing: "border-box" } : { background: NOEL_BALL[l] }} />)}</div>
-                          <span className={`w-12 text-right font-mono text-xs ${p.reste < 0 ? "font-bold text-[#D8343A]" : mut}`}>{p.reste}/{p.total}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className={`mt-3 text-xs ${mut}`}>Répartition recalculée d'après les véhicules disponibles (hors réservés) : {repart.A} rouges, {repart.B} argent, {repart.C} or.</div>
-            </section>
-            <section aria-label="Enregistrer une vente" className={`rounded-xl border px-5 pb-5 pt-[18px] ${card}`}>
-              <h2 className={`mb-2 ${h2}`}>Enregistrer une vente</h2>
-              <p className={`mb-3.5 text-[13px] leading-snug ${mut}`}>Choisissez le véhicule et le vendeur, puis tirez la boule au sort : la couleur découle de l'ancienneté du véhicule.</p>
-              <button type="button" onClick={() => setForm({})} className={`h-12 w-full rounded-lg text-[15px] font-semibold ${dark ? "bg-zinc-100 text-zinc-950 hover:bg-white" : "bg-stone-950 text-white hover:bg-stone-800"}`}>Nouvelle vente</button>
-            </section>
-          </div>
-        </div>
-      )}
-
-      {view === "ventes" && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <input className={`${inputCls} min-w-[180px] flex-1 sm:max-w-sm`} placeholder="Rechercher vendeur, véhicule…" value={q} onChange={(e) => setQ(e.target.value)} />
-            <select className={inputCls} value={fSite} onChange={(e) => setFSite(e.target.value)}><option value="">Tous les sites</option>{NOEL_SITES.map((x) => <option key={x}>{x}</option>)}</select>
-            <select className={inputCls} value={fListe} onChange={(e) => setFListe(e.target.value)}><option value="">Toutes couleurs</option>{["A", "B", "C"].map((x) => <option key={x} value={x}>{NOEL_NOM[x]}</option>)}</select>
-          </div>
-          {d.loading ? <div className={`py-8 text-center text-sm ${mut}`}>Chargement…</div> : !filtered.length ? (
-            <div className={`rounded-xl border border-dashed py-10 text-center text-sm ${dark ? "border-zinc-700" : "border-stone-300"} ${mut}`}>{d.ventes.length ? "Aucune vente pour ce filtre." : "Aucune vente enregistrée. L'opération démarre le 1er décembre."}</div>
-          ) : (
-            <div className={`overflow-hidden rounded-[10px] border ${card}`}>
-              {filtered.map((v) => (
-                <button key={v.id} type="button" onClick={() => setForm(v)} className={`flex w-full items-center gap-3 border-b px-5 py-3 text-left last:border-b-0 ${hr} ${dark ? "hover:bg-zinc-800/50" : "hover:bg-stone-50"} ${v.annule ? "opacity-60" : ""}`}>
-                  <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: NOEL_BALL[v.liste] || "#9AA2AF" }} />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-sm font-semibold ${ink} ${v.annule ? "line-through" : ""}`}>{v.vendeur} <span className={`font-normal ${mut}`}>· {v.type} · {v.site}</span></span>
-                    <span className={`block truncate text-xs ${mut}`}>{new Date(v.date_vente + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}{v.vehicule ? ` · ${v.vehicule}` : ""}{v.annule && v.motif_annulation ? ` · annulée : ${v.motif_annulation}` : ""}</span>
-                  </span>
-                  <span className="hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold sm:flex">
-                    {v.financement && <span className={`rounded px-1.5 py-0.5 ${dark ? "bg-zinc-800 text-zinc-200" : "bg-stone-100 text-stone-700"}`}>Fin.</span>}
-                    {v.onecare && <span className={`rounded px-1.5 py-0.5 ${dark ? "bg-zinc-800 text-zinc-200" : "bg-stone-100 text-stone-700"}`}>OneCare</span>}
-                    {v.mise_route && <span className={`rounded px-1.5 py-0.5 ${dark ? "bg-zinc-800 text-zinc-200" : "bg-stone-100 text-stone-700"}`}>MAD</span>}
-                    {!v.dossier_complet && !v.annule && <span className={`rounded px-1.5 py-0.5 ${dark ? "bg-amber-500/15 text-amber-300" : "bg-[#FBF0D9] text-[#7A4F00]"}`}>Dossier</span>}
-                  </span>
-                  <span className={`w-16 shrink-0 text-right font-mono text-sm font-semibold ${v.montant == null ? mut : ink}`}>{v.montant == null ? "à tirer" : `${v.montant} €`}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {view === "primes" && (
-        <div className="space-y-3">
-          {!primes.length ? <div className={`rounded-xl border border-dashed py-10 text-center text-sm ${dark ? "border-zinc-700" : "border-stone-300"} ${mut}`}>Les primes par vendeur apparaîtront avec les premières ventes.</div> : primes.map((p) => (
-            <div key={p.nom} className={`rounded-xl border p-4 ${card}`}>
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <div className={`text-[15px] font-bold ${ink}`}>{p.nom} <span className={`text-[13px] font-normal ${mut}`}>· {p.n} vente{p.n > 1 ? "s" : ""}{p.incomplets ? ` · ${p.incomplets} dossier${p.incomplets > 1 ? "s" : ""} à compléter` : ""}</span></div>
-                <div className={`text-sm ${mut}`}>brut {noelEuro(p.brut)} → <b className={`font-display text-lg ${ink}`}>{noelEuro(p.net)}</b> net estimé</div>
-              </div>
-              <div className="grid gap-2 md:grid-cols-2">
-                {["VN", "VO"].filter((g) => p.groupes[g].n).map((g) => {
-                  const x = p.groupes[g];
-                  return (
-                    <div key={g} className={`rounded-lg border p-2.5 ${hr}`}>
-                      <div className={`mb-1.5 flex justify-between text-xs ${mut}`}><span className="font-bold">{g === "VN" ? "VN + VD" : "VO"} · {x.n} vente{x.n > 1 ? "s" : ""}</span><span className="font-mono">{noelEuro(x.brut)}{x.abattement ? ` −${x.abattement} % = ${noelEuro(x.net)}` : ""}</span></div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {NOEL_CRITERES.map(([k, lab]) => {
-                          const ok = !x.manque.includes(k);
-                          return <span key={k} className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${ok ? (dark ? "bg-emerald-500/15 text-emerald-300" : "bg-[#E3F5EC] text-[#0C6B47]") : dark ? "bg-red-500/15 text-red-300" : "bg-[#FBE4E5] text-[#A3191F]"}`}>{ok ? "✓" : "✗"} {lab} {x.taux[k]} % / {NOEL_OBJECTIFS[g][k]} %</span>;
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          <div className={`text-xs ${mut}`}>Estimation : les abattements s'additionnent (à confirmer) et les primes ne tiennent pas compte des dossiers incomplets à la livraison.</div>
-        </div>
-      )}
-
-      {view === "vehicules" && (
-        <div className="rounded-[14px] bg-[#17130f] p-4 text-[#f4ead8] sm:p-5"><NoelVehicules dark={true} d={d} showToast={showToast} /></div>
-      )}
-
-      {view === "regles" && (
-        <section className={`space-y-2.5 rounded-xl border p-5 text-sm leading-relaxed ${card} ${dark ? "text-zinc-300" : "text-stone-700"}`}>
-          <div><b className={ink}>Principe :</b> chaque vente VN, VD ou VO du 1er au 31 décembre fait gagner une boule (5 à 180 €). 160 boules réparties entre rouges (5-20 €), argent (30-50 €) et or (60-180 €) au prorata des véhicules disponibles de chaque couleur dans la liste.</div>
-          <div><b className={ink}>Objectifs :</b> VN financement 45 % · OneCare 20 % · mise à la route 65 %. VO financement 25 % · OneCare 30 % · mise à la route 55 %. Objectif manqué : −25 % (financement), −25 % (OneCare), −10 % (mise à la route).</div>
-          <div><b className={ink}>Dossier complet à la livraison</b> sinon la prime est annulée. <b className={ink}>La boule s'autodétruit</b> en cas de dépassement d'opération (VN/VD) ou de remise supérieure à la mise à disposition complète (VO).</div>
-          <div className={`text-xs ${mut}`}>Hypothèses de l'outil : 1 vente = 1 boule ; les VD comptent avec les VN ; abattements additionnés ; une vente annulée garde sa boule tirée (stock) mais ne compte pas pour les primes.</div>
-        </section>
-      )}
-
-      {form && <NoelVenteForm dark={true} initial={form.id ? form : null} stock={stock} vehicules={d.vehicules} vendeurNames={vendeurNames} onSave={save} onDelete={del} onClose={() => setForm(null)} />}
-      <NoelStyles />
-      <NoelCelebration info={celebrate} onDone={() => setCelebrate(null)} />
-    </div>
-  );
-}
-
-function NoelTab({ dark, vendeursList, showToast }) {
-  const [fete, setFete] = useState(false);
-  if (fete) return <NoelFete vendeursList={vendeursList} showToast={showToast} onClose={() => setFete(false)} />;
-  return <NoelSobre dark={dark} vendeursList={vendeursList} showToast={showToast} onFete={() => setFete(true)} />;
 }
 
 function NoelVehicules({ dark, d, showToast }) {
@@ -17223,7 +16962,7 @@ export default function App() {
               <LivraisonTab dark={dark} droit={livraisonDroit} vehicles={vehicles} vendeursList={vendeursList} canUndoChampagne={isSuperAdmin(vendorName)} showToast={showToast} />
             ) : null
           ) : tab === "noel" ? (
-            noelMember ? <NoelTab dark={dark} vendeursList={vendeursList} showToast={showToast} /> : null
+            noelMember ? <NoelTab vendeursList={vendeursList} showToast={showToast} onClose={() => setTab("vehicules")} /> : null
           ) : tab === "marketing" ? (
             canMarketing ? (
               <MarketingTab dark={dark} me={marketingMe || vendorName} readOnly={marketingReadOnly_} sites={marketingAccess.sites} budgetSites={marketingAccess.budgetSites} extraPeople={marketingExtraPeople} showToast={showToast} />
