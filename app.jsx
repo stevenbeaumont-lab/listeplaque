@@ -12612,9 +12612,10 @@ function RdvRow({ dark, r, now, today, isAdmin, vehicleByOrder, onOpen, onAction
   const effRelance = rdvEffectiveRelance(r, plan);
   const shifted = !!r.relance && effRelance !== r.relance;
   const offDay = r.statut === "À venir" && !overdue ? rdvOffReason(plan, r.commercial, dayIso) : "";
-  const canSuite = !!onSuite && (r.statut === "Honoré" || r.statut === "Absent") && (!rank || rank.n === rank.total);
+  const canSuite = isAdmin && !!onSuite && (r.statut === "Honoré" || r.statut === "Absent") && (!rank || rank.n === rank.total);
   let acts = [];
-  if (r.statut === "À venir" && dayIso <= today) acts = ["Honoré", "Absent"];
+  if (!isAdmin) acts = []; // le suivi est fait par l'administrateur
+  else if (r.statut === "À venir" && dayIso <= today) acts = ["Honoré", "Absent"];
   else if (r.statut === "Honoré") acts = ["Vendu", "Perdu"];
   else if (r.statut === "Absent") acts = ["Honoré", "Perdu"];
   const stop = (e) => e.stopPropagation();
@@ -12637,7 +12638,7 @@ function RdvRow({ dark, r, now, today, isAdmin, vehicleByOrder, onOpen, onAction
           <span className={`truncate font-semibold ${s.title}`}>{r.client_nom}</span>
           <RdvStatutChip dark={dark} statut={r.statut} />
           {rank && rank.total > 1 && <RdvPill dark={dark} tone="blue" title={`Rendez-vous ${rank.n} sur ${rank.total} pour cette affaire`}>RDV n°{rank.n}</RdvPill>}
-          {overdue && <RdvPill dark={dark} tone="rose">{rdvOverdueDays(r, today) > 0 ? `Sans suivi · ${rdvOverdueDays(r, today)} j` : "Résultat à saisir"}</RdvPill>}
+          {overdue && <RdvPill dark={dark} tone="rose">{!isAdmin ? "En attente de suivi" : rdvOverdueDays(r, today) > 0 ? `Sans suivi · ${rdvOverdueDays(r, today)} j` : "Résultat à saisir"}</RdvPill>}
           {relanceDue && <RdvPill dark={dark} tone="amber" title={shifted ? `Prévue le ${marketingFrDate(r.relance)} (jour d'absence) : reportée` : undefined}><Bell size={11} /> Relance {marketingRelativeLabel(effRelance, today)}</RdvPill>}
           {!relanceDue && r.relance && (r.statut === "Honoré" || r.statut === "Absent") && <RdvPill dark={dark} tone="gray" title={shifted ? `Prévue le ${marketingFrDate(r.relance)} (jour d'absence) : reportée` : undefined}>Relance {marketingFrDate(effRelance)}</RdvPill>}
           {offDay && <RdvPill dark={dark} tone="amber" title="Le vendeur n'est pas présent ce jour-là"><AlertTriangle size={11} /> {offDay}</RdvPill>}
@@ -12863,18 +12864,18 @@ function RdvField({ dark, label, children, hint }) {
 }
 
 // Création / modification d'un rendez-vous (administrateur).
-function RdvFormModal({ dark, initial, suiteOf, isAdmin, today, plan, vendeurNames, vehicles, rows, onSave, onClose }) {
+function RdvFormModal({ dark, initial, suiteOf, isAdmin, selfName, today, plan, vendeurNames, vehicles, rows, onSave, onClose }) {
   const s = marketingStyles(dark);
   const editing = !!initial?.id;
   const suite = !!suiteOf && !editing;
-  const lockIdentity = suite && !isAdmin; // un vendeur ne peut pas changer le client ni le vendeur de la suite
+  const lockIdentity = !isAdmin; // un vendeur crée ses propres rendez-vous : le vendeur est verrouillé sur lui-même
   const defaultStart = () => {
     const base = suite ? suiteOf.relance || marketingAddDays(today, 3) : marketingAddDays(today, 1);
     const day = suite ? rdvNextPresent(plan, suiteOf.commercial, base < today ? today : base) : base;
     return new Date(`${day}T10:00:00`).toISOString();
   };
   const [f, setF] = useState(() => ({
-    client_nom: initial?.client_nom || suiteOf?.client_nom || "", tel: initial?.tel || suiteOf?.tel || "", commercial: initial?.commercial || suiteOf?.commercial || "",
+    client_nom: initial?.client_nom || suiteOf?.client_nom || "", tel: initial?.tel || suiteOf?.tel || "", commercial: initial?.commercial || suiteOf?.commercial || selfName || "",
     date: rdvLocalInput(initial?.date_rdv || defaultStart()), type_rdv: initial?.type_rdv || "Showroom", source: initial?.source || suiteOf?.source || "",
     vehicules: rdvVehiclesOf(initial || suiteOf || {}), consigne: initial?.consigne || "",
   }));
@@ -12909,8 +12910,8 @@ function RdvFormModal({ dark, initial, suiteOf, isAdmin, today, plan, vendeurNam
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <RdvField dark={dark} label="Client *"><input className={s.input} value={f.client_nom} onChange={set("client_nom")} placeholder="Nom du client" autoFocus={!suite} disabled={lockIdentity} /></RdvField>
-          <RdvField dark={dark} label="Téléphone"><input className={s.input} value={f.tel} onChange={set("tel")} inputMode="tel" placeholder="06 12 34 56 78" disabled={lockIdentity} /></RdvField>
+          <RdvField dark={dark} label="Client *"><input className={s.input} value={f.client_nom} onChange={set("client_nom")} placeholder="Nom du client" autoFocus={!suite} /></RdvField>
+          <RdvField dark={dark} label="Téléphone"><input className={s.input} value={f.tel} onChange={set("tel")} inputMode="tel" placeholder="06 12 34 56 78" /></RdvField>
         </div>
         {dups.length > 0 && (
           <div className={`rounded-lg border px-3 py-2 text-xs ${dark ? "border-amber-500/30 bg-amber-500/10 text-amber-200" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
@@ -12958,7 +12959,7 @@ function RdvFormModal({ dark, initial, suiteOf, isAdmin, today, plan, vendeurNam
           <div className={s.label}>Véhicules visés</div>
           <RdvVehiclesField dark={dark} value={f.vehicules} vehicles={vehicles} onChange={(list) => setF((x) => ({ ...x, vehicules: list }))} />
         </div>
-        <RdvField dark={dark} label={suite && !isAdmin ? "Note pour ce rendez-vous" : "Consigne pour le vendeur"} hint="Contexte utile : reprise, financement, attentes du client…">
+        <RdvField dark={dark} label={!isAdmin ? "Note pour ce rendez-vous" : "Consigne pour le vendeur"} hint="Contexte utile : reprise, financement, attentes du client…">
           <textarea className={s.input} rows={2} value={f.consigne} onChange={set("consigne")} />
         </RdvField>
         {err && <div className={`rounded-lg px-3 py-2 text-sm ${dark ? "bg-rose-500/10 text-rose-300" : "bg-rose-50 text-rose-700"}`}>{err}</div>}
@@ -13003,7 +13004,7 @@ function RdvModal({ dark, rdv, preset, isAdmin, vehicles, vehicleByOrder, today,
   const setStatut = (st) => { setStatutRaw(st); if (st === "Absent" && !relance) setRelance(nextDay(tomorrow)); };
   const relanceOff = relance ? rdvOffReason(plan, rdv.commercial, relance) : "";
   const isLast = !chain || chain[chain.length - 1].id === rdv.id;
-  const canSuite = !!onSuite && isLast && (rdv.statut === "Honoré" || rdv.statut === "Absent") && !rdv.deleted_at;
+  const canSuite = isAdmin && !!onSuite && isLast && (rdv.statut === "Honoré" || rdv.statut === "Absent") && !rdv.deleted_at;
   const sendNote = async (type, texte) => {
     if (noteBusy) return;
     if (type === "Note" && !texte.trim()) return;
@@ -13080,7 +13081,7 @@ function RdvModal({ dark, rdv, preset, isAdmin, vehicles, vehicleByOrder, today,
           {rdv.tel && <a href={rdvSmsHref(rdv, today)} className={iconBtn}><MessageSquare size={13} /> SMS de rappel</a>}
           <button onClick={() => rdvDownloadIcs(rdv)} className={iconBtn}><CalendarPlus size={13} /> Agenda</button>
           {canSuite && <button onClick={() => onSuite(rdv)} className={`${iconBtn} ${dark ? "!border-blue-500/40 !text-blue-300" : "!border-blue-300 !text-blue-700"}`}><CalendarPlus size={13} /> Planifier la suite</button>}
-          {isAdmin && <button onClick={() => onEdit(rdv)} className={iconBtn}><Pencil size={13} /> Modifier</button>}
+          {(isAdmin || rdv.statut === "À venir") && <button onClick={() => onEdit(rdv)} className={iconBtn}><Pencil size={13} /> Modifier</button>}
           {isAdmin && <button onClick={() => onDelete(rdv)} className={`${iconBtn} ${dark ? "!text-rose-300" : "!text-rose-600"}`}><Trash2 size={13} /> Corbeille</button>}
         </div>
 
@@ -13101,6 +13102,14 @@ function RdvModal({ dark, rdv, preset, isAdmin, vehicles, vehicleByOrder, today,
           </div>
         )}
 
+        {!isAdmin ? (
+          <div className={`space-y-2 rounded-xl border p-3.5 ${s.card}`}>
+            <div className={`text-sm font-semibold ${s.title}`}>Suivi</div>
+            <div className="flex flex-wrap items-center gap-2"><RdvStatutChip dark={dark} statut={rdv.statut} />{rdv.relance && <span className={`text-xs ${s.sub}`}>Relance {marketingFrDate(rdv.relance)}</span>}</div>
+            {rdv.commentaire && <div className={`text-sm ${s.muted}`}>« {rdv.commentaire} »</div>}
+            <div className={`text-xs ${s.sub}`}>Le suivi de ce rendez-vous est assuré par votre responsable.</div>
+          </div>
+        ) : (
         <div className={`space-y-3 rounded-xl border p-3.5 ${s.card}`}>
           <div className={`text-sm font-semibold ${s.title}`}>Suivi</div>
           <div className="flex flex-wrap gap-1.5">
@@ -13177,6 +13186,7 @@ function RdvModal({ dark, rdv, preset, isAdmin, vehicles, vehicleByOrder, today,
             <button onClick={save} disabled={!changed || saving} className={s.primaryBtn}>{saving ? "Enregistrement…" : "Enregistrer le suivi"}</button>
           </div>
         </div>
+        )}
 
         <div className={`space-y-2.5 rounded-xl border p-3.5 ${s.card}`}>
           <div className={`text-sm font-semibold ${s.title}`}>Journal de contact</div>
@@ -13255,7 +13265,7 @@ function RdvJour(p) {
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <RdvKpi dark={dark} label="Aujourd'hui" value={todayAll.length} sub="rendez-vous" />
-        <RdvKpi dark={dark} label="Résultats à saisir" value={overdue.length} tone={overdue.length ? "bad" : undefined} sub={overdue.length ? "rendez-vous passés" : "tout est à jour"} />
+        <RdvKpi dark={dark} label={isAdmin ? "Résultats à saisir" : "Passés, en attente de suivi"} value={overdue.length} tone={isAdmin && overdue.length ? "bad" : undefined} sub={overdue.length ? "rendez-vous passés" : "tout est à jour"} />
         <RdvKpi dark={dark} label="Relances à faire" value={relances.length} tone={relances.length ? "warn" : undefined} />
         <RdvKpi dark={dark} label="Demain" value={tomorrowRows.length} sub={tomorrowRows.length ? "pensez au SMS de rappel" : "rendez-vous"} />
       </div>
@@ -13278,7 +13288,7 @@ function RdvJour(p) {
       )}
       {empty && <EmptyState dark={dark} icon={CalendarClock} title="Rien à traiter" subtitle="Aucun rendez-vous à saisir, aucune relance, rien de prévu dans les 7 prochains jours." />}
       {overdue.length > 0 && (
-        <RdvSection dark={dark} tone="rose" title="À saisir — rendez-vous passés sans résultat" count={overdue.length}>
+        <RdvSection dark={dark} tone={isAdmin ? "rose" : "gray"} title={isAdmin ? "À saisir — rendez-vous passés sans résultat" : "Rendez-vous passés — suivi par votre responsable"} count={overdue.length}>
           {groupedOverdue ? (
             <div className="space-y-4">
               {groupedOverdue.map(([nom, list]) => (
@@ -13996,10 +14006,11 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
 
   const vehicleByOrder = useMemo(() => new Map(vehicles.map((v) => [normalizeOrderNum(v.orderNumber), v])), [vehicles]);
   const vendeurNames = useMemo(() => {
+    if (!isAdmin) return [me.nom];
     const set = new Set(vendeursList.filter(rdvIsTeam).map((v) => v.nom));
     rdv.rows.forEach((r) => { if (r.commercial) set.add(r.commercial); });
     return [...set].sort((a, b) => a.localeCompare(b, "fr"));
-  }, [vendeursList, rdv.rows]);
+  }, [vendeursList, rdv.rows, isAdmin, me.nom]);
   const modalRdv = modalId ? rdv.rows.find((r) => r.id === modalId) : null;
   const plan = rdv.plan;
   const rankMap = useMemo(() => rdvRankMap(rdv.rows), [rdv.rows]);
@@ -14040,7 +14051,7 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
   const restoreRdv = async (r) => {
     try { await rdv.update(r.id, { deleted_at: null }); showToast("Rendez-vous restauré"); } catch (e) { fail(e); }
   };
-  const common = { dark, rows: rdv.rows, now, today, isAdmin, vendeurNames, vehicleByOrder, onOpen: openRdv, onAction, onSuite, busyId, showToast, plan, rankMap, notes: rdv.notes, meNom: me.nom };
+  const common = { dark, rows: rdv.rows, now, today, isAdmin, vendeurNames, vehicleByOrder, onOpen: openRdv, onAction, onSuite: isAdmin ? onSuite : undefined, busyId, showToast, plan, rankMap, notes: rdv.notes, meNom: me.nom };
 
   if (rdv.loading) return <div className={`py-16 text-center text-sm ${s.sub}`}>Chargement des rendez-vous…</div>;
   if (rdv.error) {
@@ -14061,9 +14072,7 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
             <button key={k} onClick={() => { setVue(k); if (k !== "equipe") setFicheNom(""); }} className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${vue === k ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "text-zinc-400 hover:text-zinc-200" : "text-stone-500 hover:text-stone-800"}`}>{label}</button>
           ))}
         </div>
-        {isAdmin && (
-          <button onClick={() => setForm({ initial: null })} className={`${s.primaryBtn} ml-auto flex items-center gap-1.5`}><Plus size={15} /> Nouveau rendez-vous</button>
-        )}
+        <button onClick={() => setForm({ initial: null })} className={`${s.primaryBtn} ml-auto flex items-center gap-1.5`}><Plus size={15} /> Nouveau rendez-vous</button>
       </div>
 
       {isAdmin && liveCount === 0 && vue !== "gestion" && (
@@ -14089,7 +14098,7 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
         <RdvModal
           key={modalRdv.id + (preset || "")}
           dark={dark} rdv={modalRdv} preset={preset} isAdmin={isAdmin} vehicles={vehicles} vehicleByOrder={vehicleByOrder} today={today}
-          plan={plan} chain={modalChain} notes={modalNotes} onSuite={onSuite} onOpenOther={openRdv} onAddNote={rdv.addNote}
+          plan={plan} chain={modalChain} notes={modalNotes} onSuite={isAdmin ? onSuite : undefined} onOpenOther={openRdv} onAddNote={rdv.addNote}
           onClose={() => { setModalId(null); setPreset(null); }}
           onSaveSuivi={saveSuivi}
           onEdit={(r) => { setModalId(null); setForm({ initial: r }); }}
@@ -14100,7 +14109,7 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
       {form && (
         <RdvFormModal
           key={form.initial?.id || form.suiteOf?.id || "new"}
-          dark={dark} initial={form.initial} suiteOf={form.suiteOf} isAdmin={isAdmin} today={today} plan={plan} vendeurNames={vendeurNames} vehicles={vehicles} rows={rdv.rows}
+          dark={dark} initial={form.initial} suiteOf={form.suiteOf} isAdmin={isAdmin} selfName={isAdmin ? "" : me.nom} today={today} plan={plan} vendeurNames={vendeurNames} vehicles={vehicles} rows={rdv.rows}
           onSave={form.initial ? editSave : createSave}
           onClose={() => setForm(null)}
         />
@@ -16725,7 +16734,7 @@ export default function App() {
   const livraisonDroit = useLivraisonAccess(authUserId);
   const noelMember = useNoelAccess(authUserId);
   const rdvData = useRdv(rdvMe);
-  const rdvOverdueCount = useMemo(() => { const n = new Date(); return rdvData.rows.filter((r) => rdvIsOverdue(r, n)).length; }, [rdvData.rows]);
+  const rdvOverdueCount = useMemo(() => { if (rdvMe?.role !== "admin") return 0; const n = new Date(); return rdvData.rows.filter((r) => rdvIsOverdue(r, n)).length; }, [rdvData.rows, rdvMe]);
 
   const mySiteScope = useMemo(() => {
     if (isSuperAdmin(vendorName)) return null;
