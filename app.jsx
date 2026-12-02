@@ -14390,6 +14390,12 @@ function useNoel() {
   const [vehicules, setVehicules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    (async () => { try { const x = await supabase.rpc("noel_is_admin"); if (alive) setIsAdmin(x.data === true); } catch (e) { /* non admin */ } })();
+    return () => { alive = false; };
+  }, []);
   const load = useCallback(async () => {
     try {
       const [a, c] = await Promise.all([
@@ -14409,7 +14415,7 @@ function useNoel() {
   useEffect(() => { load(); }, [load]);
   const run = async (q) => { const r = await q; if (r.error) throw r.error; await load(); return r.data; };
   return {
-    ventes, vehicules, loading, error, reload: load,
+    ventes, vehicules, loading, error, isAdmin, reload: load,
     saveVente: (row, id) => run(id ? supabase.from("noel_ventes").update(row).eq("id", id) : supabase.from("noel_ventes").insert(row)),
     deleteVente: (id) => run(supabase.from("noel_ventes").delete().eq("id", id)),
     addVehicules: async (rows) => {
@@ -14421,6 +14427,7 @@ function useNoel() {
     },
     // Remplace uniquement les véhicules des types importés (VN, VD ou VO) : les autres listes restent intactes, et les réservations déjà marquées sont conservées.
     replaceVehicules: async (types, rows) => {
+      if (!isAdmin) throw new Error("Seuls Steven et Jean-Baptiste peuvent remplacer une liste.");
       const kept = new Map(vehicules.filter((v) => types.includes(v.type) && v.infos && v.infos.reserve_le).map((v) => [`${v.type}|${v.ref}`, v.infos.reserve_le]));
       const del = await supabase.from("noel_vehicules").delete().in("type", types);
       if (del.error) throw del.error;
@@ -15202,7 +15209,7 @@ function NoelVehicules({ dark, d, showToast }) {
         <label className={`${s.primaryBtn} cursor-pointer`}><Upload size={14} className="mr-1 inline" />Importer la liste<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} /></label>
         {list.length > 0 && <button className={s.ghostBtn} onClick={() => noelExportVehicules(list)}><Download size={14} className="mr-1 inline" />Excel ({list.length})</button>}
         {list.length > 0 && <button className={s.ghostBtn} onClick={() => noelExportVehiculesPdf(list).catch((e) => showToast(`Export PDF impossible : ${e.message || e}`, { type: "error" }))}><FileText size={14} className="mr-1 inline" />PDF par boule</button>}
-        {d.vehicules.length > 0 && <button className="text-sm font-semibold text-[#f0a999]" onClick={() => { if (window.confirm(`Vider la liste (${d.vehicules.length} véhicules) ? Les ventes déjà saisies sont conservées.`)) d.clearVehicules().catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>Vider</button>}
+        {d.isAdmin && d.vehicules.length > 0 && <button className="text-sm font-semibold text-[#f0a999]" onClick={() => { if (window.confirm(`Vider la liste (${d.vehicules.length} véhicules) ? Les ventes déjà saisies sont conservées.`)) d.clearVehicules().catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>Vider</button>}
       </div>
       {preview && (
         <div className={`space-y-2 rounded-xl border p-3 text-sm ${s.card} ${s.title}`}>
@@ -15210,7 +15217,7 @@ function NoelVehicules({ dark, d, showToast }) {
           <div className="flex flex-wrap items-center gap-2 text-xs"><span>Type de la liste :</span><select className={`${s.input} !w-auto`} value={preview.type} onChange={(e) => changeType(e.target.value)}>{NOEL_TYPES.map((x) => <option key={x}>{x}</option>)}</select><span className={s.sub}>Rouge : {preview.rows.filter((r) => r.liste === "A").length} · Argent : {preview.rows.filter((r) => r.liste === "B").length} · Or : {preview.rows.filter((r) => r.liste === "C").length} · sans couleur : {preview.rows.filter((r) => !r.liste).length}</span></div>
           <div className={`text-xs ${s.sub}`}>Exemple : {preview.rows.slice(0, 3).map((r) => `${r.ref}${r.designation ? ` — ${r.designation}` : ""}${r.liste ? ` (${r.liste})` : ""}`).join(" · ")}</div>
           <div className="flex gap-2">
-            <button className={s.primaryBtn} disabled={busy} onClick={() => { const ts = [...new Set(preview.rows.map((r) => r.type).filter(Boolean))]; const n = d.vehicules.filter((v) => ts.includes(v.type)).length; doImport(n > 0 && window.confirm(`Remplacer les ${n} véhicules ${ts.join(" / ")} existants par cette liste ? Les autres listes ne sont pas touchées. (Annuler = ajouter à la suite)`)); }}>Importer</button>
+            <button className={s.primaryBtn} disabled={busy} onClick={() => { const ts = [...new Set(preview.rows.map((r) => r.type).filter(Boolean))]; const n = d.vehicules.filter((v) => ts.includes(v.type)).length; doImport(d.isAdmin && n > 0 && window.confirm(`Remplacer les ${n} véhicules ${ts.join(" / ")} existants par cette liste ? Les autres listes ne sont pas touchées. (Annuler = ajouter à la suite)`)); }}>Importer</button>
             <button className={s.ghostBtn} onClick={() => setPreview(null)}>Annuler</button>
           </div>
         </div>
@@ -15224,7 +15231,7 @@ function NoelVehicules({ dark, d, showToast }) {
               {v.liste ? <NoelListeChip liste={v.liste} soft /> : <span className={`w-16 text-xs ${s.sub}`}>—</span>}
               <div className="min-w-0 flex-1"><div className={`truncate font-semibold ${s.title} ${isRes(v) ? "line-through" : ""}`}>{v.ref}</div><div className={`truncate text-xs ${s.sub}`}>{[v.designation, v.type, v.site, v.infos && v.infos.jours_stock != null ? `${v.infos.jours_stock} j` : null, isRes(v) ? "réservé avant l'opération" : null].filter(Boolean).join(" · ")}</div></div>
               <button className={`shrink-0 rounded-lg border px-2 py-1 text-xs font-semibold ${isRes(v) ? "border-[#5c7f66] text-[#a9c7ae]" : "border-[#c9a86a]/40 text-[#e6c277]"}`} onClick={() => reserver(v, !isRes(v))}>{isRes(v) ? "Remettre" : "Réservé"}</button>
-              <button className="shrink-0 text-xs text-[#f0a999]" title="Supprimer de la liste" onClick={() => { if (window.confirm(`Supprimer ${v.ref} de la liste ?`)) d.deleteVehicule(v.id).catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>✕</button>
+               {d.isAdmin && <button className="shrink-0 text-xs text-[#f0a999]" title="Supprimer de la liste" onClick={() => { if (window.confirm(`Supprimer ${v.ref} de la liste ?`)) d.deleteVehicule(v.id).catch((e) => showToast(`Suppression impossible : ${e.message || e}`, { type: "error" })); }}>✕</button>}
             </div>
           ))}
           {list.length === 0 && <div className={`px-3 py-6 text-center text-xs ${s.sub}`}>Aucun véhicule pour ce filtre.</div>}
