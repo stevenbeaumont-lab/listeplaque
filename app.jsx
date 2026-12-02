@@ -12804,6 +12804,35 @@ function RdvVehiclePicker({ dark, label, refNum, vehicles, onChange, filter, pla
   );
 }
 
+// Gamme proposée pour une « commande » (modèles, pas le stock) : on choisit le modèle puis on complète à la main (finition, couleur…).
+const RDV_MODELES = ["Puma", "Puma Gen-E", "Focus", "Kuga", "Capri", "Explorer", "Mustang Mach-E", "Mustang", "Ranger", "Ranger PHEV", "Ranger Raptor", "Tourneo Courier", "Tourneo Connect", "Tourneo Custom", "Transit Courier", "Transit Connect", "Transit Custom", "Transit", "E-Transit Courier", "E-Transit Custom", "E-Transit", "E-Tourneo Courier", "E-Tourneo Custom"];
+function RdvModelPicker({ dark, label, onChange, placeholder }) {
+  const s = marketingStyles(dark);
+  const [open, setOpen] = useState(false);
+  const q = stripAccents(label || "").toLowerCase().trim();
+  const items = useMemo(() => {
+    const exact = RDV_MODELES.some((m) => q.startsWith(stripAccents(m).toLowerCase() + " ")); // le modèle est choisi : on tape la suite librement
+    if (exact) return [];
+    return RDV_MODELES.filter((m) => !q || stripAccents(m).toLowerCase().includes(q));
+  }, [q]);
+  return (
+    <div className="relative">
+      <input className={s.input} value={label || ""} placeholder={placeholder} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onChange={(e) => { onChange({ label: e.target.value, ref: "" }); setOpen(true); }} />
+      {open && items.length > 0 && (
+        <ul className={`absolute left-0 right-0 z-10 mt-1 max-h-60 overflow-auto rounded-lg border p-1 shadow-lg ${dark ? "border-zinc-800 bg-zinc-900" : "border-stone-200 bg-white"}`}>
+          {items.map((m) => (
+            <li key={m}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange({ label: `${m} `, ref: "" }); setOpen(false); }}
+                className={`flex w-full items-center rounded-md px-2.5 py-2 text-left text-sm font-medium ${dark ? "text-zinc-100 hover:bg-zinc-800" : "text-stone-900 hover:bg-stone-100"}`}>{m}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // Véhicules visés : plusieurs possibles, chacun pris dans le stock ou en commande (liée à une commande listée, ou décrite librement).
 function RdvVehiclesField({ dark, value, onChange, vehicles }) {
   const s = marketingStyles(dark);
@@ -12817,7 +12846,6 @@ function RdvVehiclesField({ dark, value, onChange, vehicles }) {
     setDraft("");
   };
   const stockFilter = (v) => v.baseStatus !== "livre_client" && v.baseStatus !== "vendu" && v.baseStatus !== "commande";
-  const orderFilter = (v) => v.baseStatus === "commande";
   const typeBtn = (k, lbl) => (
     <button key={k} type="button" onClick={() => { setType(k); setDraft(""); }} className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${type === k ? (dark ? "bg-blue-500/20 text-blue-200 ring-1 ring-blue-500/50" : "bg-blue-600 text-white") : dark ? "bg-zinc-800 text-zinc-400 hover:bg-zinc-700" : "bg-stone-100 text-stone-600 hover:bg-stone-200"}`}>{lbl}</button>
   );
@@ -12841,13 +12869,17 @@ function RdvVehiclesField({ dark, value, onChange, vehicles }) {
       </div>
       <div onKeyDown={(e) => { if (e.key === "Enter" && type === "Commande" && draft.trim()) { e.preventDefault(); add({ type, label: draft, ref: "" }); } }} className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <RdvVehiclePicker key={type} dark={dark} label={draft} refNum="" vehicles={vehicles} filter={type === "Stock" ? stockFilter : orderFilter}
-            placeholder={type === "Stock" ? "Chercher dans le stock : modèle, finition, n° de commande…" : "Commande : modèle, finition, couleur… (ou véhicule commandé listé)"}
-            onChange={({ label, ref }) => { if (ref) add({ type, label, ref }); else setDraft(label); }} />
+          {type === "Stock" ? (
+            <RdvVehiclePicker key={type} dark={dark} label={draft} refNum="" vehicles={vehicles} filter={stockFilter}
+              placeholder="Chercher dans le stock : modèle, finition, n° de commande…"
+              onChange={({ label, ref }) => { if (ref) add({ type, label, ref }); else setDraft(label); }} />
+          ) : (
+            <RdvModelPicker key={type} dark={dark} label={draft} placeholder="Choisir un modèle (Kuga, Puma…) puis préciser finition, couleur…" onChange={({ label }) => setDraft(label)} />
+          )}
         </div>
         {type === "Commande" && <button type="button" onClick={() => add({ type, label: draft, ref: "" })} disabled={!draft.trim()} className={s.ghostBtn}>Ajouter</button>}
       </div>
-      <div className={`text-xs ${s.sub}`}>{type === "Stock" ? "Cliquez sur un véhicule de la liste pour l'ajouter." : "Choisissez une commande listée, ou décrivez-la puis « Ajouter » (Entrée)."}</div>
+      <div className={`text-xs ${s.sub}`}>{type === "Stock" ? "Cliquez sur un véhicule de la liste pour l'ajouter." : "Choisissez un modèle, complétez si besoin (finition, couleur…) puis « Ajouter » (Entrée)."}</div>
     </div>
   );
 }
@@ -13149,10 +13181,9 @@ function RdvModal({ dark, rdv, preset, isAdmin, vehicles, vehicleByOrder, today,
                 )}
                 {venteType === "Commande" && (
                   <>
-                    <RdvVehiclePicker dark={dark} label={venteLabel} refNum={venteRef} vehicles={vehicles} placeholder="Modèle, finition, couleur de la commande… (ou véhicule commandé listé)"
-                      filter={(v) => v.baseStatus === "commande"}
-                      onChange={({ label, ref }) => { setVenteLabel(label); setVenteRef(ref); }} />
-                    <div className={`text-xs ${s.sub}`}>Si la commande n'est pas encore dans ParcLive, décrivez simplement le véhicule.</div>
+                    <RdvModelPicker dark={dark} label={venteLabel} placeholder="Choisir un modèle (Kuga, Puma…) puis préciser finition, couleur…"
+                      onChange={({ label }) => { setVenteLabel(label); setVenteRef(""); }} />
+                    <div className={`text-xs ${s.sub}`}>Choisissez le modèle commandé, puis complétez si besoin (finition, couleur…).</div>
                   </>
                 )}
                 {saleWarn && <div className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ${dark ? "bg-amber-500/10 text-amber-300" : "bg-amber-50 text-amber-800"}`}><AlertTriangle size={13} /> {saleWarn}</div>}
