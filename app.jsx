@@ -6440,7 +6440,6 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
   const [showOsm, setShowOsm] = useState(true);
   const [showTeamZones, setShowTeamZones] = useState(true);
   const [showChalandise, setShowChalandise] = useState(true);
-  const [showTraits, setShowTraits] = useState(true);
   const [industrialZones, setIndustrialZones] = useState([]);
   const [zonesLoading, setZonesLoading] = useState(false);
   const [showIndustrialZones, setShowIndustrialZones] = useState(true);
@@ -6814,18 +6813,18 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
     chalandiseLayerRef.current = L.polygon(chalandise, { color: dark ? "#a5b4fc" : "#4338ca", weight: 2, opacity: 0.85, fillColor: "#6366f1", fillOpacity: dark ? 0.12 : 0.1, interactive: false }).addTo(map);
   }, [showChalandise, chalandise, dark]);
 
-  // Traits de repère du site (segments entre deux communes), non cliquables.
+  // Traits de repère du site (segments entre deux communes), toujours affichés, non cliquables.
   const traitsLayerRef = useRef(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     if (traitsLayerRef.current) { map.removeLayer(traitsLayerRef.current); traitsLayerRef.current = null; }
-    if (!showTraits || !traits || !traits.length) return;
+    if (!traits || !traits.length) return;
     const g = L.layerGroup();
     traits.forEach((t) => L.polyline([[t.a.lat, t.a.lng], [t.b.lat, t.b.lng]], { color: dark ? "#d4d4d8" : "#44403c", weight: 3, dashArray: "6 6", interactive: false }).addTo(g));
     g.addTo(map);
     traitsLayerRef.current = g;
-  }, [showTraits, traits, dark]);
+  }, [traits, dark]);
 
   // Tournée : trajet en pointillés et étapes numérotées.
   useEffect(() => {
@@ -7126,12 +7125,6 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
                   <label className={`flex items-center gap-2 ${dark ? "text-zinc-300" : "text-stone-700"}`}>
                     <input type="checkbox" checked={showChalandise} onChange={(e) => setShowChalandise(e.target.checked)} className="accent-blue-700" />
                     Afficher la zone de chalandise
-                  </label>
-                )}
-                {traits && traits.length > 0 && (
-                  <label className={`flex items-center gap-2 ${dark ? "text-zinc-300" : "text-stone-700"}`}>
-                    <input type="checkbox" checked={showTraits} onChange={(e) => setShowTraits(e.target.checked)} className="accent-blue-700" />
-                    {traits.length === 1 ? `Afficher le trait ${traits[0].label}` : "Afficher les traits de repère"}
                   </label>
                 )}
                 {(teamZones || splitLine) && (
