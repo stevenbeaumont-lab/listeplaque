@@ -4458,7 +4458,7 @@ const PROSPECTION_SITE_CFG = {
   "Ford Caen": { center: PROSPECTION_CAEN_CENTER, centerLabel: "Centre de Caen", commerciaux: PROSPECTION_COMMERCIAUX_CAEN, campagnes: true },
   "Ford St-Lô": { center: { lat: 49.1156, lng: -1.0912 }, centerLabel: "Centre de Saint-Lô", commerciaux: PROSPECTION_COMMERCIAUX_STLO, campagnes: false,
     chalandise: PROSPECTION_STLO_CHALANDISE,
-    // Traits de repère tracés sur la carte (segment d'une commune à l'autre).
+    // Traits de repère tracés sur la carte (droite passant par les deux communes, prolongée au-delà).
     traits: [{ label: "Mont-Bertrand – Muneville-sur-Mer", a: { lat: 48.9672, lng: -0.9153 }, b: { lat: 48.9342, lng: -1.4897 } }] },
 };
 let prospectionGeoBias = PROSPECTION_CAEN_CENTER; // centre du site affiché, utilisé pour orienter le géocodage des adresses
@@ -6821,7 +6821,12 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
     if (traitsLayerRef.current) { map.removeLayer(traitsLayerRef.current); traitsLayerRef.current = null; }
     if (!traits || !traits.length) return;
     const g = L.layerGroup();
-    traits.forEach((t) => L.polyline([[t.a.lat, t.a.lng], [t.b.lat, t.b.lng]], { color: dark ? "#d4d4d8" : "#44403c", weight: 3, dashArray: "6 6", interactive: false }).addTo(g));
+    // Droite passant par les deux communes, prolongée de part et d'autre pour traverser toute la carte.
+    traits.forEach((t) => {
+      const dLat = t.b.lat - t.a.lat;
+      const dLng = t.b.lng - t.a.lng;
+      return L.polyline([[t.a.lat - dLat * 3, t.a.lng - dLng * 3], [t.b.lat + dLat * 3, t.b.lng + dLng * 3]], { color: dark ? "#d4d4d8" : "#44403c", weight: 3, dashArray: "6 6", interactive: false }).addTo(g);
+    });
     g.addTo(map);
     traitsLayerRef.current = g;
   }, [traits, dark]);
