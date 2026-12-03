@@ -4457,7 +4457,9 @@ const PROSPECTION_STLO_CHALANDISE = [[49.4005,-0.9671],[49.3985,-1.0144],[49.391
 const PROSPECTION_SITE_CFG = {
   "Ford Caen": { center: PROSPECTION_CAEN_CENTER, centerLabel: "Centre de Caen", commerciaux: PROSPECTION_COMMERCIAUX_CAEN, campagnes: true },
   "Ford St-Lô": { center: { lat: 49.1156, lng: -1.0912 }, centerLabel: "Centre de Saint-Lô", commerciaux: PROSPECTION_COMMERCIAUX_STLO, campagnes: false,
-    chalandise: PROSPECTION_STLO_CHALANDISE },
+    chalandise: PROSPECTION_STLO_CHALANDISE,
+    // Traits de repère tracés sur la carte (segment d'une commune à l'autre).
+    traits: [{ label: "Mont-Bertrand – Muneville-sur-Mer", a: { lat: 48.9672, lng: -0.9153 }, b: { lat: 48.9342, lng: -1.4897 } }] },
 };
 let prospectionGeoBias = PROSPECTION_CAEN_CENTER; // centre du site affiché, utilisé pour orienter le géocodage des adresses
 
@@ -6405,7 +6407,7 @@ function ProspectListPanel({ dark, prospects, listQ, setListQ, listStatut, setLi
   );
 }
 
-function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSeeNonOpen = false, onAddCible, commerciaux, onOpen, onAddFromOsm, onQuickVisit, onCreateAtLocation, onGeocodeMissing, onPassage, canAdd = false, showToast, center = PROSPECTION_CAEN_CENTER, centerLabel = "Centre de Caen", teamZones = true, splitLine = null, chalandise = null, autoGeocode = false, onSireneCheck = null }) {
+function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSeeNonOpen = false, onAddCible, commerciaux, onOpen, onAddFromOsm, onQuickVisit, onCreateAtLocation, onGeocodeMissing, onPassage, canAdd = false, showToast, center = PROSPECTION_CAEN_CENTER, centerLabel = "Centre de Caen", teamZones = true, splitLine = null, chalandise = null, traits = null, autoGeocode = false, onSireneCheck = null }) {
   const [colorBy, setColorBy] = useState("statut");
   const [selectedId, setSelectedId] = useState(null);
   const [hideClosed, setHideClosed] = useState(true);
@@ -6438,6 +6440,7 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
   const [showOsm, setShowOsm] = useState(true);
   const [showTeamZones, setShowTeamZones] = useState(true);
   const [showChalandise, setShowChalandise] = useState(true);
+  const [showTraits, setShowTraits] = useState(true);
   const [industrialZones, setIndustrialZones] = useState([]);
   const [zonesLoading, setZonesLoading] = useState(false);
   const [showIndustrialZones, setShowIndustrialZones] = useState(true);
@@ -6811,6 +6814,19 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
     chalandiseLayerRef.current = L.polygon(chalandise, { color: dark ? "#a5b4fc" : "#4338ca", weight: 2, opacity: 0.85, fillColor: "#6366f1", fillOpacity: dark ? 0.12 : 0.1, interactive: false }).addTo(map);
   }, [showChalandise, chalandise, dark]);
 
+  // Traits de repère du site (segments entre deux communes), non cliquables.
+  const traitsLayerRef = useRef(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (traitsLayerRef.current) { map.removeLayer(traitsLayerRef.current); traitsLayerRef.current = null; }
+    if (!showTraits || !traits || !traits.length) return;
+    const g = L.layerGroup();
+    traits.forEach((t) => L.polyline([[t.a.lat, t.a.lng], [t.b.lat, t.b.lng]], { color: dark ? "#d4d4d8" : "#44403c", weight: 3, dashArray: "6 6", interactive: false }).addTo(g));
+    g.addTo(map);
+    traitsLayerRef.current = g;
+  }, [showTraits, traits, dark]);
+
   // Tournée : trajet en pointillés et étapes numérotées.
   useEffect(() => {
     const map = mapRef.current;
@@ -7110,6 +7126,12 @@ function ProspectMap({ dark, prospects, clients, cibles: ciblesProp = [], canSee
                   <label className={`flex items-center gap-2 ${dark ? "text-zinc-300" : "text-stone-700"}`}>
                     <input type="checkbox" checked={showChalandise} onChange={(e) => setShowChalandise(e.target.checked)} className="accent-blue-700" />
                     Afficher la zone de chalandise
+                  </label>
+                )}
+                {traits && traits.length > 0 && (
+                  <label className={`flex items-center gap-2 ${dark ? "text-zinc-300" : "text-stone-700"}`}>
+                    <input type="checkbox" checked={showTraits} onChange={(e) => setShowTraits(e.target.checked)} className="accent-blue-700" />
+                    {traits.length === 1 ? `Afficher le trait ${traits[0].label}` : "Afficher les traits de repère"}
                   </label>
                 )}
                 {(teamZones || splitLine) && (
@@ -9514,7 +9536,7 @@ function ProspectionTab({ dark, currentUserName, readOnly, canImport, isManager,
         {vue === "pipeline" && vuePipeline()}
         {vue === "liste" && vueListe()}
         {vue === "campagnes" && <ProspectionCampagnes dark={dark} camp={camp} canImport={!!canImport} readOnly={readOnly} isManager={!!isManager} myCommercial={myCommercial || ""} selIds={campSel} setSelIds={setCampSel} nomsProspects={nomsProspects} commerciaux={commerciaux} me={currentUserName} showToast={showToast} onProspectsChanged={data.reload} />}
-        {vue === "carte" && <ProspectMap key={site} center={cfg.center} centerLabel={cfg.centerLabel} teamZones={cfg.campagnes} splitLine={cfg.splitLine || null} chalandise={cfg.chalandise || null} autoGeocode={!readOnly && !prospectionIsMobile()} onSireneCheck={readOnly ? null : data.sireneCheck} dark={dark} prospects={scoped} clients={existingClients} cibles={cfg.campagnes ? campCiblesCarte : []} canSeeNonOpen={!!isManager && cfg.campagnes && camp.ouverturesReady} onAddCible={readOnly ? lectureSeule : openNewFromCible} commerciaux={team} onOpen={setOpenId} onAddFromOsm={readOnly ? lectureSeule : openNewFromOsm} onQuickVisit={readOnly ? lectureSeule : quickVisit} onCreateAtLocation={readOnly ? lectureSeule : openNewFromCoords} onGeocodeMissing={readOnly ? async () => ({ ok: 0, total: 0 }) : data.geocodeMissing} onPassage={readOnly ? lectureSeule : passage} canAdd={!readOnly} showToast={showToast} />}
+        {vue === "carte" && <ProspectMap key={site} center={cfg.center} centerLabel={cfg.centerLabel} teamZones={cfg.campagnes} splitLine={cfg.splitLine || null} chalandise={cfg.chalandise || null} traits={cfg.traits || null} autoGeocode={!readOnly && !prospectionIsMobile()} onSireneCheck={readOnly ? null : data.sireneCheck} dark={dark} prospects={scoped} clients={existingClients} cibles={cfg.campagnes ? campCiblesCarte : []} canSeeNonOpen={!!isManager && cfg.campagnes && camp.ouverturesReady} onAddCible={readOnly ? lectureSeule : openNewFromCible} commerciaux={team} onOpen={setOpenId} onAddFromOsm={readOnly ? lectureSeule : openNewFromOsm} onQuickVisit={readOnly ? lectureSeule : quickVisit} onCreateAtLocation={readOnly ? lectureSeule : openNewFromCoords} onGeocodeMissing={readOnly ? async () => ({ ok: 0, total: 0 }) : data.geocodeMissing} onPassage={readOnly ? lectureSeule : passage} canAdd={!readOnly} showToast={showToast} />}
         {vue === "equipe" && vueEquipe()}
       </div>
 
