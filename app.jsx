@@ -13295,10 +13295,11 @@ const rdvByTime = (a, b) => new Date(a.date_rdv) - new Date(b.date_rdv);
 
 // ───────── Aujourd'hui / Ma journée ─────────
 function RdvJour(p) {
-  const { dark, rows, now, today, isAdmin, vendeurNames, plan, meNom } = p;
+  const { dark, rows, now, today, isAdmin, vendeurNames, plan, meNom, rappels, onRappelDone, onRappelIgnore, onRappelUndo } = p;
   const s = marketingStyles(dark);
   const [scope, setScope] = useState("");
   const row = rdvRowFactory(p);
+  const rapTodo = (rappels?.items || []).filter((i) => !i.done && i.due <= today && (!scope || i.commercial === scope));
   const live = useMemo(() => rows.filter((r) => !r.deleted_at && (!scope || r.commercial === scope)), [rows, scope]);
   const tomorrow = marketingAddDays(today, 1), horizon = marketingAddDays(today, 7);
   const overdue = live.filter((r) => rdvIsOverdue(r, now)).sort(rdvByTime);
@@ -13311,7 +13312,7 @@ function RdvJour(p) {
   const tomorrowRows = live.filter((r) => rdvDay(r) === tomorrow && r.statut === "À venir").sort(rdvByTime);
   const soon = live.filter((r) => { const d = rdvDay(r); return d > tomorrow && d <= horizon && r.statut === "À venir"; }).sort(rdvByTime);
   const groupedOverdue = isAdmin && !scope ? [...rdvGroupBy(overdue, (r) => r.commercial).entries()].sort((a, b) => b[1].length - a[1].length) : null;
-  const empty = !overdue.length && !relances.length && !clashes.length && !todayRows.length && !tomorrowRows.length && !soon.length;
+  const empty = !overdue.length && !relances.length && !clashes.length && !todayRows.length && !tomorrowRows.length && !soon.length && !rapTodo.length;
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -13352,6 +13353,11 @@ function RdvJour(p) {
           ) : <div className="space-y-2">{overdue.map((r) => row(r, { showDate: true }))}</div>}
         </RdvSection>
       )}
+      {rapTodo.length > 0 && (
+        <RdvSection dark={dark} tone="amber" title="Rappels après livraison" count={rapTodo.length}>
+          <div className="space-y-2">{rapTodo.map((it) => <RdvRappelLiv key={it.id} dark={dark} it={it} today={today} isAdmin={isAdmin} onDone={onRappelDone} onIgnore={onRappelIgnore} onUndo={onRappelUndo} />)}</div>
+        </RdvSection>
+      )}
       {relances.length > 0 && <RdvSection dark={dark} tone="amber" title="Relances à faire" count={relances.length}><div className="space-y-2">{relances.map((r) => row(r, { showDate: true }))}</div></RdvSection>}
       {todayRows.length > 0 && <RdvSection dark={dark} title="Aujourd'hui" count={todayRows.length}><div className="space-y-2">{todayRows.map((r) => row(r))}</div></RdvSection>}
       {tomorrowRows.length > 0 && <RdvSection dark={dark} title="Demain" count={tomorrowRows.length}><div className="space-y-2">{tomorrowRows.map((r) => row(r))}</div></RdvSection>}
@@ -13360,9 +13366,123 @@ function RdvJour(p) {
   );
 }
 
+// ── Rappel après livraison (VN) : 2 jours ouvrés après la livraison, hors repos / absences / jours fériés du vendeur ──
+const RDV_RAPPEL_FROM = "2026-11-30";
+function rdvNormTokens(n) { return stripAccents(String(n || "")).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); }
+function rdvMatchNom(name, candidates) {
+  const a = rdvNormTokens(name);
+  if (!a.length) return null;
+  for (const c of candidates) {
+    const b = rdvNormTokens(c);
+    if (!b.length) continue;
+    const [sm, lg] = a.length <= b.length ? [a, b] : [b, a];
+    if (sm.every((t) => lg.includes(t))) return c;
+  }
+  return null;
+}
+function rdvIsWorkDay(plan, nom, iso) {
+  if (livFerie(iso)) return false;
+  if (nom && rdvOffReason(plan, nom, iso)) return false;
+  if (nom && plan && plan.repos.has(nom)) return true;
+  return rdvDow(iso) !== 0;
+}
+function rdvAddWorkDays(plan, nom, iso, n) {
+  let d = iso, c = 0;
+  for (let g = 0; c < n && g < 60; g++) { d = marketingAddDays(d, 1); if (rdvIsWorkDay(plan, nom, d)) c++; }
+  return d;
+}
+// Charge les livraisons VN passées et les rappels cochés ; calcule la date de chaque rappel. Sans vendeur reconnu, le rappel revient au responsable (admin).
+function useRdvRappels({ isAdmin, meNom, teamNames, plan, today }) {
+  const [liv, setLiv] = useState([]);
+  const [ticks, setTicks] = useState([]);
+  const load = useCallback(async () => {
+    try {
+      const [a, b] = await Promise.all([
+        supabase.from("livraisons").select("id,date_livraison,client,modele,vendeur,type_vehicule").gte("date_livraison", RDV_RAPPEL_FROM).lt("date_livraison", today).order("date_livraison", { ascending: false }).limit(500),
+        supabase.from("livraison_rappels").select("*"),
+      ]);
+      setLiv(a.error ? [] : a.data || []);
+      setTicks(b.error ? [] : b.data || []);
+    } catch (e) { setLiv([]); setTicks([]); }
+  }, [today]);
+  useEffect(() => { load(); }, [load]);
+  const items = useMemo(() => {
+    const cands = [...new Set([...(teamNames || []), meNom].filter(Boolean))];
+    const tickBy = new Map(ticks.map((t) => [t.livraison_id, t]));
+    const out = [];
+    liv.forEach((l) => {
+      if ((l.type_vehicule || "VN") !== "VN" || !String(l.client || "").trim()) return;
+      const assigned = rdvMatchNom(l.vendeur, cands);
+      if (!isAdmin && assigned !== meNom) return;
+      const owner = assigned || (isAdmin ? meNom : null);
+      const due = rdvAddWorkDays(plan, owner, l.date_livraison, 2);
+      const tick = tickBy.get(l.id) || null;
+      if (tick && tick.ignore) return;
+      out.push({ id: l.id, l, commercial: assigned, owner, due, tick, done: !!tick });
+    });
+    return out.sort((a, b) => a.due.localeCompare(b.due));
+  }, [liv, ticks, plan, isAdmin, meNom, teamNames]);
+  const upsert = async (row) => {
+    const r = await supabase.from("livraison_rappels").upsert({ ...row, fait_le: new Date().toISOString() }, { onConflict: "livraison_id" });
+    if (r.error) throw r.error;
+    await load();
+  };
+  const save = (it, note) => upsert({ livraison_id: it.id, commercial: it.commercial, note: (note || "").trim() || null, ignore: false });
+  const ignore = (it) => upsert({ livraison_id: it.id, commercial: it.commercial, ignore: true });
+  const undo = async (it) => {
+    const r = await supabase.from("livraison_rappels").delete().eq("livraison_id", it.id);
+    if (r.error) throw r.error;
+    await load();
+  };
+  return { items, save, ignore, undo };
+}
+function RdvRappelLiv({ dark, it, today, isAdmin, onDone, onIgnore, onUndo }) {
+  const s = marketingStyles(dark);
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const late = !it.done && it.due < today;
+  const go = async (fn) => { setBusy(true); try { await fn(); setOpen(false); setNote(""); } finally { setBusy(false); } };
+  const tone = it.done ? (dark ? "border-emerald-500/30 bg-emerald-500/5" : "border-emerald-200 bg-emerald-50/50") : late ? (dark ? "border-rose-500/30 bg-rose-500/5" : "border-rose-200 bg-rose-50/40") : dark ? "border-amber-500/30 bg-amber-500/5" : "border-amber-200 bg-amber-50/50";
+  const btn = "rounded-lg bg-emerald-600 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50";
+  const ghost = `rounded-lg px-3 py-1.5 text-[13px] font-semibold ${dark ? "text-zinc-400 hover:bg-zinc-800" : "text-stone-500 hover:bg-stone-100"}`;
+  const ico = it.done ? (dark ? "text-emerald-300" : "text-emerald-600") : late ? (dark ? "text-rose-300" : "text-rose-600") : dark ? "text-amber-300" : "text-amber-700";
+  return (
+    <div className={`rounded-xl border px-3.5 py-3 ${tone}`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1 basis-48">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Bell size={13} className={ico} />
+            <span className={`break-words font-semibold ${s.title}`}>{it.l.client}</span>
+            {it.done ? <RdvPill dark={dark} tone="gray">Fait le {marketingFrDate(String(it.tick.fait_le).slice(0, 10))}</RdvPill> : late ? <RdvPill dark={dark} tone="rose">En retard · prévu le {marketingFrDate(it.due)}</RdvPill> : <RdvPill dark={dark} tone="amber">{it.due === today ? "À faire aujourd'hui" : `Prévu le ${marketingFrDate(it.due)}`}</RdvPill>}
+          </div>
+          <div className={`mt-0.5 text-xs ${s.muted}`}>
+            Rappel après livraison · livré le {marketingFrDate(it.l.date_livraison)}{it.l.modele ? ` · ${it.l.modele}` : ""}{isAdmin ? ` · ${it.commercial || "Sans vendeur"}` : ""}
+          </div>
+          {it.done && it.tick.note && <div className={`mt-1 text-xs italic ${s.sub}`}>« {it.tick.note} »</div>}
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {!it.done && !open && <button type="button" disabled={busy} onClick={() => setOpen(true)} className={btn}>Rappel fait</button>}
+          {!it.done && isAdmin && !open && <button type="button" disabled={busy} onClick={() => go(() => onIgnore(it))} className={ghost} title="Ne pas rappeler ce client (livraison interne, prépa…)">Ignorer</button>}
+          {it.done && <button type="button" disabled={busy} onClick={() => go(() => onUndo(it))} className={ghost}>Annuler</button>}
+        </div>
+      </div>
+      {open && !it.done && (
+        <div className="mt-2.5 space-y-2">
+          <textarea className={`${s.input} !h-auto min-h-[64px]`} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (facultatif) : satisfaction, problème à voir…" />
+          <div className="flex items-center gap-2">
+            <button type="button" disabled={busy} onClick={() => go(() => onDone(it, note))} className={btn}>Valider</button>
+            <button type="button" disabled={busy} onClick={() => setOpen(false)} className={ghost}>Annuler</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ───────── Calendrier : vue semaine (comme En livraison) ─────────
 function RdvSemaine(p) {
-  const { dark, rows, now, today, isAdmin, vendeurNames, plan, meNom, onOpen } = p;
+  const { dark, rows, now, today, isAdmin, vendeurNames, plan, meNom, onOpen, rappels, onRappelDone, onRappelIgnore, onRappelUndo } = p;
   const s = marketingStyles(dark);
   const [monday, setMonday] = useState(() => livMonday(today));
   const [scope, setScope] = useState("");
@@ -13374,7 +13494,8 @@ function RdvSemaine(p) {
     m.forEach((a) => a.sort(rdvByTime));
     return m;
   }, [live, monday]);
-  const visibleDays = weekDays.filter((d, i) => i < 6 || (byDay.get(d) || []).length > 0);
+  const rapDay = (d) => (rappels?.items || []).filter((i) => i.due === d && (!scope || i.commercial === scope));
+  const visibleDays = weekDays.filter((d, i) => i < 6 || (byDay.get(d) || []).length > 0 || rapDay(d).length > 0);
   const total = weekDays.reduce((n, d) => n + (byDay.get(d) || []).length, 0);
   const who = isAdmin ? scope : meNom;
   const navBtn = `flex h-10 w-10 items-center justify-center rounded-lg border ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800" : "border-stone-200 bg-white text-stone-900 hover:bg-stone-50"}`;
@@ -13426,7 +13547,8 @@ function RdvSemaine(p) {
                   </button>
                 );
               })}
-              {!ferie && !off && list.length === 0 && <div className={`rounded-[9px] border border-dashed px-3 py-4 text-center text-[13px] ${dark ? "border-zinc-800 text-zinc-600" : "border-stone-300 text-stone-500"}`}>Aucun rendez-vous</div>}
+              {rapDay(d).map((it) => <RdvRappelLiv key={it.id} dark={dark} it={it} today={today} isAdmin={isAdmin} onDone={onRappelDone} onIgnore={onRappelIgnore} onUndo={onRappelUndo} />)}
+              {!ferie && !off && list.length === 0 && rapDay(d).length === 0 && <div className={`rounded-[9px] border border-dashed px-3 py-4 text-center text-[13px] ${dark ? "border-zinc-800 text-zinc-600" : "border-stone-300 text-stone-500"}`}>Aucun rendez-vous</div>}
             </div>
           );
         })}
@@ -14177,7 +14299,12 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
   const restoreRdv = async (r) => {
     try { await rdv.update(r.id, { deleted_at: null }); showToast("Rendez-vous restauré"); } catch (e) { fail(e); }
   };
-  const common = { dark, rows: rdv.rows, now, today, isAdmin, vendeurNames, vehicleByOrder, onOpen: openRdv, onAction, onSuite: isAdmin ? onSuite : undefined, busyId, showToast, plan, rankMap, notes: rdv.notes, meNom: me.nom };
+  const teamNames = useMemo(() => vendeursList.filter(rdvIsTeam).map((v) => v.nom), [vendeursList]);
+  const rappels = useRdvRappels({ isAdmin, meNom: me.nom, teamNames, plan, today });
+  const onRappelDone = async (it, note) => { try { await rappels.save(it, note); showToast(`Rappel fait : ${it.l.client}`); } catch (e) { fail(e); } };
+  const onRappelIgnore = async (it) => { try { await rappels.ignore(it); showToast("Rappel ignoré"); } catch (e) { fail(e); } };
+  const onRappelUndo = async (it) => { try { await rappels.undo(it); } catch (e) { fail(e); } };
+  const common = { dark, rappels, onRappelDone, onRappelIgnore, onRappelUndo, rows: rdv.rows, now, today, isAdmin, vendeurNames, vehicleByOrder, onOpen: openRdv, onAction, onSuite: isAdmin ? onSuite : undefined, busyId, showToast, plan, rankMap, notes: rdv.notes, meNom: me.nom };
 
   if (rdv.loading) return <div className={`py-16 text-center text-sm ${s.sub}`}>Chargement des rendez-vous…</div>;
   if (rdv.error) {
