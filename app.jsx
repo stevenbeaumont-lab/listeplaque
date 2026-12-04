@@ -13360,6 +13360,81 @@ function RdvJour(p) {
   );
 }
 
+// ───────── Calendrier : vue semaine (comme En livraison) ─────────
+function RdvSemaine(p) {
+  const { dark, rows, now, today, isAdmin, vendeurNames, plan, meNom, onOpen } = p;
+  const s = marketingStyles(dark);
+  const [monday, setMonday] = useState(() => livMonday(today));
+  const [scope, setScope] = useState("");
+  const weekDays = Array.from({ length: 7 }, (_, i) => marketingAddDays(monday, i));
+  const live = useMemo(() => rows.filter((r) => !r.deleted_at && (!scope || r.commercial === scope)), [rows, scope]);
+  const byDay = useMemo(() => {
+    const m = new Map();
+    live.forEach((r) => { const d = rdvDay(r); if (d >= monday && d <= weekDays[6]) { if (!m.has(d)) m.set(d, []); m.get(d).push(r); } });
+    m.forEach((a) => a.sort(rdvByTime));
+    return m;
+  }, [live, monday]);
+  const visibleDays = weekDays.filter((d, i) => i < 6 || (byDay.get(d) || []).length > 0);
+  const total = weekDays.reduce((n, d) => n + (byDay.get(d) || []).length, 0);
+  const who = isAdmin ? scope : meNom;
+  const navBtn = `flex h-10 w-10 items-center justify-center rounded-lg border ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800" : "border-stone-200 bg-white text-stone-900 hover:bg-stone-50"}`;
+  const bar = { "À venir": "bg-blue-500", "Honoré": "bg-emerald-500", "Absent": "bg-orange-500", "Vendu": "bg-violet-600", "Perdu": "bg-stone-400" };
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <div className={`mb-1 font-mono text-[11.5px] uppercase tracking-[0.12em] ${s.sub}`}>Semaine {livWeekNumber(monday)} · {marketingFrDate(monday)} – {marketingFrDate(marketingAddDays(monday, 5))}</div>
+          <div className={`text-sm ${s.muted}`}>{total} rendez-vous cette semaine</div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && <RdvVendeurPicker dark={dark} value={scope} onChange={setScope} names={vendeurNames} plan={plan} date={today} allLabel="Toute l'équipe" className="w-56" />}
+          <button type="button" aria-label="Semaine précédente" onClick={() => setMonday(marketingAddDays(monday, -7))} className={navBtn}><ChevronLeft size={15} /></button>
+          <button type="button" onClick={() => setMonday(livMonday(today))} className={`h-10 rounded-lg border px-4 text-sm font-semibold ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800" : "border-stone-200 bg-white text-stone-900 hover:bg-stone-50"}`}>Cette semaine</button>
+          <button type="button" aria-label="Semaine suivante" onClick={() => setMonday(marketingAddDays(monday, 7))} className={navBtn}><ChevronRight size={15} /></button>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-3 xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ "--n": visibleDays.length }}>
+        {visibleDays.map((d) => {
+          const list = byDay.get(d) || [];
+          const isToday = d === today;
+          const ferie = livFerie(d);
+          const off = who ? rdvOffReason(plan, who, d) : "";
+          return (
+            <div key={d} className="flex min-w-0 flex-col gap-2">
+              <div className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 ${isToday ? (dark ? "bg-zinc-100 text-zinc-950" : "bg-stone-950 text-white") : dark ? "bg-zinc-800 text-zinc-100" : "bg-[#E6E8E4] text-stone-900"}`}>
+                <span className="text-xs font-bold uppercase tracking-widest">{new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long" })}</span>
+                <span className="font-mono text-xs">{d.slice(8)}/{d.slice(5, 7)}</span>
+              </div>
+              {ferie && <div className={`rounded-xl border border-dashed px-3 py-3 text-center text-[13px] ${dark ? "border-zinc-700 bg-zinc-900/40 text-zinc-400" : "border-stone-300 bg-stone-50 text-stone-600"}`}>{ferie} — férié</div>}
+              {off && <div className={`rounded-xl border border-dashed px-3 py-2 text-center text-[13px] ${dark ? "border-amber-500/30 text-amber-300" : "border-amber-300 bg-amber-50 text-amber-800"}`}>{off}</div>}
+              {list.map((r) => {
+                const overdue = rdvIsOverdue(r, now);
+                return (
+                  <button key={r.id} type="button" onClick={() => onOpen(r.id)} className={`relative flex w-full flex-col rounded-[9px] border py-3 pl-4 pr-3 text-left transition-colors ${overdue ? (dark ? "border-rose-500/30 bg-rose-500/5" : "border-rose-200 bg-rose-50/40") : dark ? "border-zinc-800 bg-zinc-900 hover:border-zinc-600" : "border-stone-200 bg-white hover:border-stone-400"}`}>
+                    <span aria-hidden="true" className={`absolute bottom-2.5 left-0 top-2.5 w-[3px] rounded-r-sm ${bar[r.statut] || "bg-stone-400"}`} />
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className={`font-mono text-[13px] font-semibold tabular-nums ${s.title}`}>{rdvTime(r)}</span>
+                      <span className={`truncate text-xs ${s.muted}`}>{r.type_rdv}</span>
+                    </span>
+                    <span className={`mt-1.5 block break-words text-[15px] font-bold leading-tight tracking-tight ${s.title}`}>{r.client_nom}</span>
+                    {isAdmin && !scope && <span className={`mt-0.5 block text-[12.5px] ${s.muted}`}>{r.commercial}</span>}
+                    {r.vehicule_vise && <span className={`mt-0.5 block break-words text-[12.5px] ${s.muted}`}>{r.vehicule_vise}</span>}
+                    <span className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <RdvStatutChip dark={dark} statut={r.statut} />
+                      {overdue && <RdvPill dark={dark} tone="rose">{isAdmin ? "Résultat à saisir" : "En attente de suivi"}</RdvPill>}
+                    </span>
+                  </button>
+                );
+              })}
+              {!ferie && !off && list.length === 0 && <div className={`rounded-[9px] border border-dashed px-3 py-4 text-center text-[13px] ${dark ? "border-zinc-800 text-zinc-600" : "border-stone-300 text-stone-500"}`}>Aucun rendez-vous</div>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ───────── Liste des rendez-vous ─────────
 function RdvListe(p) {
   const { dark, rows, now, today, isAdmin, vendeurNames, showToast } = p;
@@ -14042,8 +14117,8 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
   const isAdmin = me.role === "admin";
   const s = marketingStyles(dark);
   const views = isAdmin
-    ? [["jour", "Aujourd'hui"], ["pipeline", "Pipeline"], ["rdv", "Rendez-vous"], ["equipe", "Vendeurs"], ["recap", "Récap hebdo"], ["gestion", "Gestion"]]
-    : [["jour", "Ma journée"], ["pipeline", "Mon pipeline"], ["rdv", "Mes rendez-vous"], ["fiche", "Ma fiche"]];
+    ? [["jour", "Aujourd'hui"], ["semaine", "Semaine"], ["pipeline", "Pipeline"], ["rdv", "Rendez-vous"], ["equipe", "Vendeurs"], ["recap", "Récap hebdo"], ["gestion", "Gestion"]]
+    : [["jour", "Ma journée"], ["semaine", "Semaine"], ["pipeline", "Mon pipeline"], ["rdv", "Mes rendez-vous"], ["fiche", "Ma fiche"]];
   const [vue, setVueRaw] = useState(() => { const v = loadLocal("dsr:rdv-vue", "jour"); return views.some((x) => x[0] === v) ? v : "jour"; });
   const setVue = (v) => { setVueRaw(v); saveLocal("dsr:rdv-vue", v); };
   const [ficheNom, setFicheNom] = useState("");
@@ -14136,6 +14211,7 @@ function RdvTab({ dark, me, rdv, vendeursList, vehicles, showToast }) {
       )}
 
       {vue === "jour" && <RdvJour {...common} />}
+      {vue === "semaine" && <RdvSemaine {...common} />}
       {vue === "pipeline" && <RdvPipeline {...common} />}
       {vue === "rdv" && <RdvListe {...common} onReassign={rdv.reassign} />}
       {vue === "equipe" && isAdmin && (ficheNom
