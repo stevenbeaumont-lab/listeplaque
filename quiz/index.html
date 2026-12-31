@@ -25,6 +25,7 @@ nav{display:flex;flex-wrap:wrap;gap:10px}nav button{flex:1 1 130px}
 .po{display:grid;gap:10px}.po div{display:flex;justify-content:space-between;align-items:center;border:3px solid var(--ink);border-radius:12px;padding:8px 16px;font-weight:700;font-size:24px}.po .g{background:var(--y)}.po b{font-size:40px}
 .ph main{max-width:520px}.ph h2{font-size:27px}.ph .scr{border-width:8px}.col{display:grid;gap:10px}.col input{width:100%;font-size:20px}.col button{min-height:56px}.warn{background:#ffe1ec;border-radius:12px;padding:12px}
 .cd{display:flex;align-items:center;gap:18px}.cd b{font-size:clamp(48px,7vw,96px);min-width:1.2em}.cd div{flex:1;height:26px;border:3px solid var(--ink);border-radius:20px;overflow:hidden}.cd i{display:block;height:100%;background:var(--t)}.cd i.hot{background:var(--p)}
+.qc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.qc span{border:3px solid var(--ink);border-radius:12px;padding:10px 16px;font-size:clamp(18px,2.2vw,28px);font-weight:700;overflow-wrap:anywhere}
 .gage{background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px;font-size:clamp(19px,2.2vw,28px)}.gage strong{display:block;color:var(--y)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex}.chip button:first-child{border-radius:12px 0 0 12px;border-right:0}.chip button+button{border-radius:0 12px 12px 0;padding:8px 12px}.wide{grid-column:1/-1}.t input{width:100%;font-weight:700}
 #cv{display:block;width:100%;background:#fff;border:3px solid var(--ink);border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none}.pic{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}.pic #cv{width:auto;height:min(54vh,44vw);aspect-ratio:4/3}.try{background:#ffe1ec;border-radius:10px;padding:4px 12px;font-size:20px;overflow-wrap:anywhere}.chips .on{background:var(--ink);color:#fff}
@@ -104,7 +105,7 @@ const choices=i=>{const c=Q[i].slice(2,5);c.splice(((i+1)*2654435761>>>0)>>>30,0
 const norm=s=>s.toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/(\d)[.,](\d)/g,'$1$2').replace(/€/g,' ').replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w&&!['le','la','les','l','un','une','des','de','du','d','et','a','avec','euros','euro','pays','sa','extraterrestres'].includes(w)).sort().join(' ');
 const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const r=[i];for(let j=1;j<=b.length;j++)r[j]=Math.min(p[j]+1,r[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));p=r}return p[b.length]};
 const good=(v,q)=>{const a=norm(v),b=norm(q);return !!a&&a.replace(/\D/g,'')==b.replace(/\D/g,'')&&lev(a.replace(/ /g,''),b.replace(/ /g,''))<=Math.floor(b.length/6)};
-const DUR=[20,30,45],GAGES=`Chante le refrain de ton choix d'un tube des années 90.
+const DUR=[20,30,40],GAGES=`Chante le refrain de ton choix d'un tube des années 90.
 Imite un Pokémon jusqu'à ce que quelqu'un le devine.
 Fais la Macarena en entier, sans musique.
 Parle comme le Père Fouras jusqu'à la prochaine question.
@@ -162,28 +163,28 @@ function host(){
  const tot=t=>Object.entries(S.p).reduce((a,[q,v])=>a+(v[t]||0)*(S.j[t]==q?2:1),0)+S.mg.reduce((a,g)=>a+g.p[t],0);
  const play=()=>S.i>=0&&S.i<50,left=()=>Math.max(0,run?(end-Date.now())/1000:rem);
  const team=t=>Object.entries(S.pl).filter(([,p])=>p.t==t);
- const pub=c=>{const i=S.i,p=play(),A=S.a[i]||[];send(T+'s',{n:Date.now(),i,s:S.s,nm:S.n,sc:[0,1,2].map(tot),j:S.j,tl:left(),run,
+ const pub=c=>{const i=S.i,p=play(),A=S.a[i]||[];send(T+'s',{n:Date.now(),i,s:S.s,nm:S.n,sc:[0,1,2].map(tot),j:S.j,tl:left(),d:S.d,run,
   pl:Object.entries(S.pl).map(([id,x])=>[id,x.nm,x.t]),q:p?Q[i][0]:'',th:p?R[i/10|0]:'',ch:p?choices(i):[],tc:p?S.tc[i]||[0,0,0]:[],
   ta:[0,1,2].map(t=>A[t]?[A[t].v,A[t].by]:0),r:p&&S.s==2?Q[i][1]:'',pt:p?S.p[i]||[0,0,0]:[],g:p&&S.s==2&&S.g[i]?[S.g[i].id,S.g[i].x]:0,m:S.m?{id:S.m.id,k:S.m.k,ph:S.m.ph,w:S.m.w,x:S.m.k=='vote'?S.m.x:'',d:S.m.d,ws:S.m.ws,wi:S.m.wi}:0},c)};
  $('m').innerHTML=`<header><h1>Quiz du réveillon 90-2000</h1><span id="net">Connexion en cours</span><button id="fs">Plein écran</button><button id="rs">Nouvelle partie</button></header><section class="scr" id="scr"></section><nav><button id="dr">Tirer les équipes au sort</button><button id="du"></button><button id="pv">Précédente</button><button id="tm">Pause</button><button id="rp">Voir la réponse</button><button id="ga">Donner un gage</button><button id="mj">Mini-jeu</button><button id="nx">Suivante</button></nav><section id="ts"></section>`;
  const link=location.href.split('#')[0]+'#'+S.c;
- const tick=()=>{if($('cd')){const l=left();$('cd').textContent=Math.ceil(l);$('bar').style.width=l/S.d*100+'%';$('bar').className=l<=5?'hot':''}};
+ const tick=()=>{if($('cd')){const h=S.d/2,l=S.tc[S.i]?.[0]?left():Math.max(0,left()-h);$('cd').textContent=Math.ceil(l);$('bar').style.width=Math.min(1,l/h)*100+'%';$('bar').className=l<=5?'hot':''}};
  function draw(){
   const i=S.i,p=play(),A=S.a[i]||[],np=Object.keys(S.pl).length;ls.set('quizTV2',S);
-  $('dr').hidden=$('du').hidden=i>=0;$('dr').disabled=!np;$('du').textContent='Chrono : '+S.d+' s';
+  $('dr').hidden=$('du').hidden=i>=0;$('dr').disabled=!np;$('du').textContent=`Chrono : ${S.d/2} s libre + ${S.d/2} s avec choix`;
   $('pv').hidden=i<0;$('tm').hidden=$('rp').hidden=!p||S.s==2;$('tm').textContent=run?'Pause':'Reprendre';$('ga').hidden=!p||S.s!=2||!np;$('ga').textContent=S.g[i]?'Changer de gage':'Donner un gage';
   $('nx').hidden=i==50||(p&&S.s<2);$('nx').textContent=i<0?'Commencer':i==49?'Voir le podium':'Suivante';$('nx').className='go';$('mj').textContent='Mini-jeu';$('mj').hidden=!p||S.s!=2||!np;
   if(S.m)return mini();
-  if(i<0){if(!$('qr')){$('scr').innerHTML=`<div class="join"><div id="qr"></div><div class="col"><h2>Tout le monde scanne !</h2><ol><li>Chacun entre son prénom, puis on tire les équipes au sort.</li><li>La première réponse envoyée par une équipe compte pour toute l'équipe.</li><li>Réponse écrite : 2 points. Avec les 4 choix : 1 point. Équipe juste la plus rapide : 1 point en plus.</li><li>Un joker par équipe double les points d'une question.</li><li>Personne ne répond ? Gage !</li><li>Toutes les 5 questions, un Pictionary : à 9, tout le monde dessine une fois.</li></ol>${location.protocol=='file:'?'<p class="warn">Ouvrez cette page depuis son adresse en ligne pour que les téléphones puissent la rejoindre.</p>':''}</div></div>`;
+  if(i<0){if(!$('qr')){$('scr').innerHTML=`<div class="join"><div id="qr"></div><div class="col"><h2>Tout le monde scanne !</h2><ol><li>Chacun entre son prénom, puis on tire les équipes au sort.</li><li>La première réponse envoyée par une équipe compte pour toute l'équipe.</li><li>D'abord en réponse libre : 2 points, sans compter les fautes d'accent. Puis les 4 choix apparaissent : 1 point.</li><li>L'équipe juste la plus rapide gagne 1 point en plus.</li><li>Un joker par équipe double les points d'une question.</li><li>Personne ne répond ? Gage !</li><li>Toutes les 5 questions, un Pictionary : à 9, tout le monde dessine une fois.</li></ol>${location.protocol=='file:'?'<p class="warn">Ouvrez cette page depuis son adresse en ligne pour que les téléphones puissent la rejoindre.</p>':''}</div></div>`;
    const q=qrcode(0,'M');q.addData(link);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}}
   else if(i==50){const o=[0,1,2].sort((a,b)=>tot(b)-tot(a)),m=tot(o[0]),w=o.filter(t=>tot(t)==m);
    $('scr').innerHTML=`<h2>${w.length>1?'Égalité en tête !':'Victoire : '+e(S.n[w[0]])+' !'}</h2><div class="po">${o.map(t=>`<div class="${tot(t)==m?'g':''}"><span>${e(S.n[t])}</span><b class="n">${tot(t)}</b></div>`).join('')}</div>${w.length>1?'<p><strong>Question subsidiaire, au plus proche :</strong> combien pesait un Nokia 3310, en grammes ?</p><details><summary>Voir la réponse</summary>133 grammes</details>':''}`}
-  else{const g=S.g[i];$('scr').innerHTML=`<p class="th">Manche ${(i/10|0)+1} : ${R[i/10|0]}, question ${i+1} sur 50</p><h2>${Q[i][0]}</h2>${S.s==2?`<div class="an">${Q[i][1]}${Q[i][5]?`<small>${Q[i][5]}</small>`:''}</div>${g?`<div class="gage"><strong>Gage pour ${e(S.pl[g.id]?.nm||'une personne au choix')}</strong>${e(g.x)}</div>`:''}`:'<div class="cd"><b class="n" id="cd"></b><div><i id="bar"></i></div></div>'}`;tick()}
+  else{const g=S.g[i];$('scr').innerHTML=`<p class="th">Manche ${(i/10|0)+1} : ${R[i/10|0]}, question ${i+1} sur 50</p><h2>${Q[i][0]}</h2>${S.s==2?`<div class="an">${Q[i][1]}${Q[i][5]?`<small>${Q[i][5]}</small>`:''}</div>${g?`<div class="gage"><strong>Gage pour ${e(S.pl[g.id]?.nm||'une personne au choix')}</strong>${e(g.x)}</div>`:''}`:`<p class="th">${S.tc[i]?.[0]?'Les 4 choix : 1 point':'Réponse libre : 2 points'}</p>${S.tc[i]?.[0]?`<div class="qc">${choices(i).map(x=>`<span>${e(x)}</span>`).join('')}</div>`:''}<div class="cd"><b class="n" id="cd"></b><div><i id="bar"></i></div></div>`}`;tick()}
   $('ts').hidden=i==50;const v=S.p[i]||[0,0,0],f=fast(i);
   const un=Object.entries(S.pl).filter(([,x])=>x.t<0);
   const chip=([id,x])=>`<span class="chip"><button data-m="${id}" title="Changer d'équipe">${e(x.nm)}</button><button data-o="${id}" aria-label="Retirer ${e(x.nm)}">×</button></span>`;
   if(i<0&&document.activeElement?.dataset?.nm)return lob(un,chip);
-  $('ts').innerHTML=S.n.map((n,t)=>{const a=A[t];return`<div class="t ${p&&a&&S.s<2?'rdy':''}">${i<0?`<input id="tn${t}" data-nm="${t}" maxlength="22" aria-label="Nom de l'équipe ${t+1}" value="${e(n)}"><div class="chips" id="c${t}"></div>`:`<div class="hd"><span>${e(n)}</span><b class="n">${tot(t)}</b></div>${S.s==2?`<p class="rep">${a?e(a.v):'Pas de réponse'}</p>${a?`<p>${e(a.by)}, en ${a.at.toFixed(1).replace('.',',')} s${f==t?' : les plus rapides !':''}</p>`:''}<div class="pt">${[0,1,2,3].map(k=>`<button data-t="${t}" data-k="${k}" class="${v[t]==k?'on':''}">${k?'+'+k:0}</button>`).join('')}</div>`:`<p>${a?e(a.by)+' a répondu':S.tc[i]?.[t]?'Joue avec les 4 choix':'Réfléchit encore'}</p>`}${S.j[t]==i?'<p class="th">Joker : points doublés</p>':''}`}</div>`}).join('')+(i<0?'<div class="t wide" id="un"></div>':'');
+  $('ts').innerHTML=S.n.map((n,t)=>{const a=A[t];return`<div class="t ${p&&a&&S.s<2?'rdy':''}">${i<0?`<input id="tn${t}" data-nm="${t}" maxlength="22" aria-label="Nom de l'équipe ${t+1}" value="${e(n)}"><div class="chips" id="c${t}"></div>`:`<div class="hd"><span>${e(n)}</span><b class="n">${tot(t)}</b></div>${S.s==2?`<p class="rep">${a?e(a.v):'Pas de réponse'}</p>${a?`<p>${e(a.by)}, en ${a.at.toFixed(1).replace('.',',')} s${f==t?' : les plus rapides !':''}</p>`:''}<div class="pt">${[0,1,2,3].map(k=>`<button data-t="${t}" data-k="${k}" class="${v[t]==k?'on':''}">${k?'+'+k:0}</button>`).join('')}</div>`:`<p>${a?e(a.by)+' a répondu':'Réfléchit encore'}</p>`}${S.j[t]==i?'<p class="th">Joker : points doublés</p>':''}`}</div>`}).join('')+(i<0?'<div class="t wide" id="un"></div>':'');
   if(i<0)lob(un,chip);
  }
  function lob(un,chip){[0,1,2].forEach(t=>$('c'+t).innerHTML=team(t).map(chip).join('')||'<p>Personne pour le moment</p>');
@@ -224,7 +225,7 @@ function host(){
   S.p[i]=[0,1,2].map(t=>right(i,t)?(S.a[i][t].c?1:2)+(t==f?1:0):0);S.s=2;if(!S.a[i]?.some(Boolean))gage();up()}
  const go=d=>{if(S.m){if(d>0)return step();S.m=null;$('pv').textContent='Précédente';return go(1)}if(d>0&&S.s==2&&S.i%5==4&&S.i<49&&!S.md[S.i]&&Object.keys(S.pl).length)return open('pic');clearTimeout(auto);auto=0;if(S.i<0&&d>0)(Object.values(S.pl).every(p=>p.t<0)?mix():Object.values(S.pl).forEach(p=>{if(p.t<0)p.t=small()}));
   S.i=Math.max(-1,Math.min(50,S.i+d));S.s=play()&&S.p[S.i]?2:0;rem=S.d;run=play()&&!S.s?1:0;end=Date.now()+S.d*1000;up();scrollTo(0,0)};
- setInterval(()=>{if(S.m?.ph==1){if(Date.now()>mend)fin();if($('pt'))$('pt').textContent=Math.max(0,Math.ceil((mend-Date.now())/1000))}if(!run)return;tick();if(left()<=0)reveal()},200);
+ setInterval(()=>{if(S.m?.ph==1){if(Date.now()>mend)fin();if($('pt'))$('pt').textContent=Math.max(0,Math.ceil((mend-Date.now())/1000))}if(!run)return;if(play()&&!S.s&&!S.tc[S.i]?.[0]&&left()<=S.d/2){S.tc[S.i]=[1,1,1];up()}tick();if(left()<=0)reveal()},200);
  $('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('rp').onclick=reveal;$('ga').onclick=()=>{gage();up()};
  $('mj').onclick=()=>open();$('scr').onclick=x=>{const k=x.target.closest('[data-g]')?.dataset.g;if(k&&S.m?.ph==0)open(k)};
  $('dr').onclick=()=>{mix();up()};$('du').onclick=()=>{S.d=DUR[(DUR.indexOf(S.d)+1)%3];draw()};
@@ -247,11 +248,11 @@ function host(){
    if(S.m.k=='vote'){if(Object.hasOwn(S.pl,v))S.m.r[id]=v}else if(Number.isFinite(v))S.m.r[id]=Math.max(0,Math.min(M.max,v));
    if(Object.keys(S.pl).every(k=>k in S.m.r))mend=Math.min(mend,Date.now()+700)}
   const i=S.i,t=P.t;
-  if(play()&&m.i==i&&!S.s&&t>=0){const A=S.a[i]??=[null,null,null],C=S.tc[i]??=[0,0,0];
-   if(!A[t]){if(m.c)C[t]=1;if(m.j&&S.j[t]<0)S.j[t]=i;if(m.v&&left()>0){A[t]={v:cut(m.v,60),by:P.nm,c:C[t],at:S.d-left()};
+  if(play()&&m.i==i&&!S.s&&t>=0){const A=S.a[i]??=[null,null,null],C=S.tc[i]?.[0]?1:0;
+   if(!A[t]){if(m.j&&S.j[t]<0)S.j[t]=i;if(m.v&&left()>0){A[t]={v:cut(m.v,60),by:P.nm,c:C&&!(m.f&&left()>S.d/2-1)?1:0,at:S.d-left()};
     if([0,1,2].every(k=>A[k]||!team(k).length)&&!auto)auto=setTimeout(reveal,1200)}}}
   up()},pub);
- rem=S.d;if(play()&&!S.s){run=1;end=Date.now()+S.d*1000}draw();
+ rem=S.tc[S.i]?.[0]?S.d/2:S.d;if(play()&&!S.s){run=1;end=Date.now()+rem*1000}draw();
 }
 
 function phone(c){
@@ -275,7 +276,7 @@ function phone(c){
   else{const a=G.ta[t];h=`<p class="th">Question ${G.i+1}${G.s?'':', <span id="cd"></span>'}</p><h2>${e(G.q)}</h2>`;
    if(G.s==2)h+=`<div class="an">${e(G.r)}</div><p>${a?e(a[1])+' a répondu : '+e(a[0]):'Pas de réponse'}</p><p class="th">+${G.pt[t]*(G.j[t]==G.i?2:1)} pour ton équipe</p>${G.g?`<div class="gage"><strong>${G.g[0]==me.id?'Gage pour toi !':'Gage pour '+e(G.pl.find(p=>p[0]==G.g[0])?.[1])}</strong>${e(G.g[1])}</div>`:''}`;
    else if(a)h+=`<div class="an">${e(a[0])}<small>Réponse de ${e(a[1])} pour l'équipe</small></div>`;
-   else{h+='<div class="col">'+(G.tc[t]?G.ch.map((x,k)=>`<button data-c="${k}">${e(x)}</button>`).join(''):`<input id="v" maxlength="60" autocomplete="off" aria-label="Ta réponse" placeholder="Ta réponse"><button class="go" data-x="s">Envoyer pour l'équipe (2 points)</button><button data-x="c">Voir les 4 choix (1 point)</button>`)+'</div>';
+   else{h+='<div class="col">'+(G.tc[t]?G.ch.map((x,k)=>`<button data-c="${k}">${e(x)}</button>`).join(''):`<input id="v" maxlength="60" autocomplete="off" aria-label="Ta réponse" placeholder="Ta réponse"><button class="go" data-x="s">Envoyer pour l'équipe (2 points)</button><p>Les 4 choix arrivent à la fin du décompte, pour 1 point.</p>`)+'</div>';
     const o=G.j[t];h+=`<button data-x="j" ${o>=0?'disabled':''}>${o==G.i?'Joker posé : points doublés':o>=0?'Joker déjà utilisé':jc?'Confirmer le joker ?':"Poser le joker de l'équipe"}</button>`}}
   $('scr').innerHTML=h;if($('v')){if(old)$('v').value=old;if(foc)$('v').focus()}tick();
  }
@@ -315,17 +316,17 @@ function phone(c){
      wait(m.w[q],()=>{if(!ok)return;$('pad').className='hit';$('pad').textContent='Appuie !';requestAnimationFrame(()=>t0=performance.now());wait(1000,()=>{if(ok&&L.length==q)res(1000,'Trop tard !')})})};one()}
   }
  }
- const tick=()=>{if(G&&$('cd'))$('cd').textContent=G.run?Math.ceil(left())+' s':'en pause'};setInterval(tick,250);
- const ok=()=>{const v=$('v')?.value.trim();if(v){me.v=v;say()}};
+ const tick=()=>{if(G&&$('cd'))$('cd').textContent=G.run?Math.ceil(G.tc[0]?left():Math.max(0,left()-G.d/2))+' s':'en pause'};setInterval(tick,250);
+ const ok=()=>{const v=$('v')?.value.trim();if(v){me.v=v;me.f=1;say()}};
  const nom=()=>{const v=$('nm').value.trim();if(v){me.nm=v;say();draw()}};
  $('scr').onclick=x=>{const d=x.target.closest('button')?.dataset;if(!d)return;
-  if(d.x=='n')nom();else if(d.c){me.v=G.ch[d.c];say()}else if(d.x=='s')ok();else if(d.x=='c'){me.c=1;say()}
+  if(d.x=='n')nom();else if(d.c){me.v=G.ch[d.c];me.f=0;say()}else if(d.x=='s')ok()
   else if(d.x=='j'){if(jc){me.j=1;say()}else{jc=1;draw()}}};
  $('scr').onkeydown=x=>{if(x.key=='Enter'){if(x.target.id=='v')ok();if(x.target.id=='nm')nom()}};
  net(T+'s',(t,m)=>{if(G&&m.n<=G.n)return;
   // relais public : on ne garde que des nombres et des textes bornés
   const N=x=>Number(x)||0,L=(x,f)=>[0,1,2].map(k=>f(x?.[k])),W=(x,n)=>Array.isArray(x)?x.slice(0,n):[];
-  G={n:N(m.n),i:N(m.i),s:N(m.s),tl:N(m.tl),run:N(m.run),at:Date.now(),nm:L(m.nm,x=>cut(x,22)),sc:L(m.sc,N),j:L(m.j,N),pt:L(m.pt,N),tc:L(m.tc,N),ta:L(m.ta,x=>Array.isArray(x)?[cut(x[0],60),cut(x[1],14)]:0),
+  G={n:N(m.n),i:N(m.i),s:N(m.s),d:N(m.d)||30,tl:N(m.tl),run:N(m.run),at:Date.now(),nm:L(m.nm,x=>cut(x,22)),sc:L(m.sc,N),j:L(m.j,N),pt:L(m.pt,N),tc:L(m.tc,N),ta:L(m.ta,x=>Array.isArray(x)?[cut(x[0],60),cut(x[1],14)]:0),
    pl:W(m.pl,15).map(x=>[cut(x?.[0],8),cut(x?.[1],14),N(x?.[2])]),q:cut(m.q,300),th:cut(m.th,60),r:cut(m.r,120),ch:W(m.ch,4).map(x=>cut(x,120)),g:Array.isArray(m.g)?[cut(m.g[0],8),cut(m.g[1],200)]:0,m:m.m&&Object.hasOwn(MINI,m.m.k)?{id:N(m.m.id),k:m.m.k,ph:N(m.m.ph),x:cut(m.m.x,120),d:cut(m.m.d,8),ws:L(m.m.ws,x=>cut(x,40)),wi:Number.isInteger(m.m.wi)&&m.m.wi<3?m.m.wi:-1,w:L(m.m.w,x=>Math.max(800,Math.min(6000,N(x))))}:0};draw()},cl=>say(cl));
  draw();
 }
