@@ -27,6 +27,7 @@ nav{display:flex;flex-wrap:wrap;gap:10px}nav button{flex:1 1 130px}
 .cd{display:flex;align-items:center;gap:18px}.cd b{font-size:clamp(48px,7vw,96px);min-width:1.2em}.cd div{flex:1;height:26px;border:3px solid var(--ink);border-radius:20px;overflow:hidden}.cd i{display:block;height:100%;background:var(--t)}.cd i.hot{background:var(--p)}
 .gage{background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px;font-size:clamp(19px,2.2vw,28px)}.gage strong{display:block;color:var(--y)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex}.chip button:first-child{border-radius:12px 0 0 12px;border-right:0}.chip button+button{border-radius:0 12px 12px 0;padding:8px 12px}.wide{grid-column:1/-1}.t input{width:100%;font-weight:700}
+#pad{width:100%;min-height:52vh;font-size:44px;font-weight:700;border-radius:22px;background:var(--t);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#pad.hit{background:#d8146a;color:#fff}.huge{font-size:120px;text-align:center}.big{font-size:clamp(20px,2.4vw,30px)}
 @media(max-width:640px){#ts,.join{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><main id="m"></main>
 <script src="mqtt.min.js"></script><script src="qrcode.js"></script>
@@ -128,6 +129,22 @@ Montre la dernière photo rigolote de ton téléphone, ou mime un selfie de 2005
 const room=location.hash.slice(1);
 if(/^[a-z0-9]{10}$/.test(room))phone(room);else host();
 addEventListener('hashchange',()=>location.reload());
+// Mini-jeux : lo = le plus petit score gagne ; fin = durée max en secondes, décompte de 3 s compris
+const MINI={
+ tap:{t:'Doigts de fusée',d:'Appuie le plus vite possible sur ton écran pendant 10 secondes.',fin:17,f:x=>Math.round(x)+' appuis',max:300},
+ ref:{t:'Réflexe éclair',d:'Appuie dès que ton écran devient rose. Trois essais. Trop tôt, c\'est une seconde de pénalité.',fin:28,lo:1,f:x=>Math.round(x)+' ms',max:1000},
+ dix:{t:'10 secondes pile',d:'Le chrono disparaît après 3 secondes. Arrête-le le plus près possible de 10 secondes.',fin:26,lo:1,f:x=>x.toFixed(2).replace('.',',')+' s d\'écart',max:10},
+ vote:{t:'Qui de nous ?',d:'Vote en secret pour une personne. Tu marques si tu votes comme la majorité.',fin:28}};
+const MK=['tap','vote','dix','ref'],VOTES=`Qui serait le premier éliminé de Koh-Lanta ?
+Qui a passé le plus d'heures sur MSN Messenger ?
+Qui connaît encore toutes les chorégraphies des années 2000 ?
+Qui garde encore des francs dans un tiroir ?
+Qui arriverait en retard à son propre mariage ?
+Qui s'endormira en premier ce soir ?
+Qui gagnerait la Star Academy ?
+Qui ne tiendra pas ses bonnes résolutions plus d'une semaine ?
+Qui aurait le plus gros budget cartes Pokémon ?
+Qui survivrait le plus longtemps sans téléphone ?`.split('\n');
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 function host(){
@@ -135,22 +152,24 @@ function host(){
  const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
  // pl : joueurs {id:{nm,t,n}} ; a : réponse de chaque équipe ; tc : équipe ayant ouvert les 4 choix ; g : gages
  const neu=()=>({c:code(),i:-1,s:0,d:30,n:['Les Tamagotchi','Les Pogs','Les Wizz'],pl:{},out:[],p:{},j:[-1,-1,-1],a:{},tc:{},g:{}});
- let S=ls.get('quizTV2')||neu(),ask=0,end=0,rem=0,run=0,auto=0;const T='quiz9000/'+S.c+'/';
- const tot=t=>Object.entries(S.p).reduce((a,[q,v])=>a+(v[t]||0)*(S.j[t]==q?2:1),0);
+ let S=ls.get('quizTV2')||neu(),mend=0,ask=0,end=0,rem=0,run=0,auto=0;const T='quiz9000/'+S.c+'/';
+ S.mg??=[];S.md??={};if(S.m?.ph==1)S.m.ph=0;
+ const tot=t=>Object.entries(S.p).reduce((a,[q,v])=>a+(v[t]||0)*(S.j[t]==q?2:1),0)+S.mg.reduce((a,g)=>a+g.p[t],0);
  const play=()=>S.i>=0&&S.i<50,left=()=>Math.max(0,run?(end-Date.now())/1000:rem);
  const team=t=>Object.entries(S.pl).filter(([,p])=>p.t==t);
  const pub=c=>{const i=S.i,p=play(),A=S.a[i]||[];send(T+'s',{n:Date.now(),i,s:S.s,nm:S.n,sc:[0,1,2].map(tot),j:S.j,tl:left(),run,
   pl:Object.entries(S.pl).map(([id,x])=>[id,x.nm,x.t]),q:p?Q[i][0]:'',th:p?R[i/10|0]:'',ch:p?choices(i):[],tc:p?S.tc[i]||[0,0,0]:[],
-  ta:[0,1,2].map(t=>A[t]?[A[t].v,A[t].by]:0),r:p&&S.s==2?Q[i][1]:'',pt:p?S.p[i]||[0,0,0]:[],g:p&&S.s==2&&S.g[i]?[S.g[i].id,S.g[i].x]:0},c)};
- $('m').innerHTML=`<header><h1>Quiz du réveillon 90-2000</h1><span id="net">Connexion en cours</span><button id="fs">Plein écran</button><button id="rs">Nouvelle partie</button></header><section class="scr" id="scr"></section><nav><button id="dr">Tirer les équipes au sort</button><button id="du"></button><button id="pv">Précédente</button><button id="tm">Pause</button><button id="rp">Voir la réponse</button><button id="ga">Donner un gage</button><button id="nx">Suivante</button></nav><section id="ts"></section>`;
+  ta:[0,1,2].map(t=>A[t]?[A[t].v,A[t].by]:0),r:p&&S.s==2?Q[i][1]:'',pt:p?S.p[i]||[0,0,0]:[],g:p&&S.s==2&&S.g[i]?[S.g[i].id,S.g[i].x]:0,m:S.m?{id:S.m.id,k:S.m.k,ph:S.m.ph,w:S.m.w,x:S.m.x}:0},c)};
+ $('m').innerHTML=`<header><h1>Quiz du réveillon 90-2000</h1><span id="net">Connexion en cours</span><button id="fs">Plein écran</button><button id="rs">Nouvelle partie</button></header><section class="scr" id="scr"></section><nav><button id="dr">Tirer les équipes au sort</button><button id="du"></button><button id="pv">Précédente</button><button id="tm">Pause</button><button id="rp">Voir la réponse</button><button id="ga">Donner un gage</button><button id="mj">Mini-jeu</button><button id="nx">Suivante</button></nav><section id="ts"></section>`;
  const link=location.href.split('#')[0]+'#'+S.c;
  const tick=()=>{if($('cd')){const l=left();$('cd').textContent=Math.ceil(l);$('bar').style.width=l/S.d*100+'%';$('bar').className=l<=5?'hot':''}};
  function draw(){
   const i=S.i,p=play(),A=S.a[i]||[],np=Object.keys(S.pl).length;ls.set('quizTV2',S);
   $('dr').hidden=$('du').hidden=i>=0;$('dr').disabled=!np;$('du').textContent='Chrono : '+S.d+' s';
   $('pv').hidden=i<0;$('tm').hidden=$('rp').hidden=!p||S.s==2;$('tm').textContent=run?'Pause':'Reprendre';$('ga').hidden=!p||S.s!=2||!np;$('ga').textContent=S.g[i]?'Changer de gage':'Donner un gage';
-  $('nx').hidden=i==50||(p&&S.s<2);$('nx').textContent=i<0?'Commencer':i==49?'Voir le podium':'Suivante';$('nx').className='go';
-  if(i<0){if(!$('qr')){$('scr').innerHTML=`<div class="join"><div id="qr"></div><div class="col"><h2>Tout le monde scanne !</h2><ol><li>Chacun entre son prénom, puis on tire les équipes au sort.</li><li>La première réponse envoyée par une équipe compte pour toute l'équipe.</li><li>Réponse écrite : 2 points. Avec les 4 choix : 1 point. Équipe juste la plus rapide : 1 point en plus.</li><li>Un joker par équipe double les points d'une question.</li><li>Personne ne répond ? Gage !</li></ol>${location.protocol=='file:'?'<p class="warn">Ouvrez cette page depuis son adresse en ligne pour que les téléphones puissent la rejoindre.</p>':''}</div></div>`;
+  $('nx').hidden=i==50||(p&&S.s<2);$('nx').textContent=i<0?'Commencer':i==49?'Voir le podium':'Suivante';$('nx').className='go';$('mj').textContent='Mini-jeu';$('mj').hidden=!p||S.s!=2||!np;
+  if(S.m)return mini();
+  if(i<0){if(!$('qr')){$('scr').innerHTML=`<div class="join"><div id="qr"></div><div class="col"><h2>Tout le monde scanne !</h2><ol><li>Chacun entre son prénom, puis on tire les équipes au sort.</li><li>La première réponse envoyée par une équipe compte pour toute l'équipe.</li><li>Réponse écrite : 2 points. Avec les 4 choix : 1 point. Équipe juste la plus rapide : 1 point en plus.</li><li>Un joker par équipe double les points d'une question.</li><li>Personne ne répond ? Gage ! Et un mini-jeu à la fin des quatre premières manches.</li></ol>${location.protocol=='file:'?'<p class="warn">Ouvrez cette page depuis son adresse en ligne pour que les téléphones puissent la rejoindre.</p>':''}</div></div>`;
    const q=qrcode(0,'M');q.addData(link);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}}
   else if(i==50){const o=[0,1,2].sort((a,b)=>tot(b)-tot(a)),m=tot(o[0]),w=o.filter(t=>tot(t)==m);
    $('scr').innerHTML=`<h2>${w.length>1?'Égalité en tête !':'Victoire : '+e(S.n[w[0]])+' !'}</h2><div class="po">${o.map(t=>`<div class="${tot(t)==m?'g':''}"><span>${e(S.n[t])}</span><b class="n">${tot(t)}</b></div>`).join('')}</div>${w.length>1?'<p><strong>Question subsidiaire, au plus proche :</strong> combien pesait un Nokia 3310, en grammes ?</p><details><summary>Voir la réponse</summary>133 grammes</details>':''}`}
@@ -168,6 +187,21 @@ function host(){
  // équipe la plus rapide parmi celles qui ont des points sur la question
  const fast=i=>S.s==2&&S.p[i]?[0,1,2].filter(t=>S.p[i][t]>0&&S.a[i]?.[t]).sort((x,y)=>S.a[i][x].at-S.a[i][y].at)[0]:-1;
  const up=()=>{draw();pub()};
+ // ---- mini-jeux : chaque téléphone joue et mesure son score, la télé fait la moyenne par équipe
+ function mini(){const m=S.m,M=MINI[m.k],ids=Object.keys(S.pl),fin=m.ph==2;
+  ['dr','du','pv','tm','rp','ga'].forEach(x=>$(x).hidden=true);$('mj').hidden=m.ph!=0;$('mj').textContent='Autre mini-jeu';$('nx').hidden=false;$('nx').textContent=['Lancer','Terminer maintenant','Continuer le quiz'][m.ph];
+  if(m.ph==0){$('pv').hidden=false;$('pv').textContent='Passer'}else $('pv').textContent='Précédente';
+  $('scr').innerHTML=`<p class="th">Mini-jeu</p><h2>${m.k=='vote'&&m.ph?e(m.x):M.t}</h2>${fin?`<div class="an">${e(m.bt)}</div>`:`<p class="big">${m.ph?`${Object.keys(m.r).length} sur ${ids.length} ont fini`:M.d}</p>`}${m.ph==0?'<p>Équipe première : 3 points, deuxième : 2, troisième : 1.</p>':''}`;
+  $('ts').hidden=false;$('ts').innerHTML=S.n.map((n,t)=>`<div class="t"><div class="hd"><span>${e(n)}</span><b class="n">${tot(t)}</b></div>${fin?`<p class="rep">+${m.p[t]}</p>`:''}${team(t).map(([id,x])=>`<p>${e(x.nm)}${m.ph==1?(id in m.r?' : fini !':' joue'):fin?' : '+(id in m.r?(m.k=='vote'?(m.top.includes(m.r[id])?'avec la majorité':'autre vote'):M.f(m.r[id])):'pas de score'):''}</p>`).join('')}</div>`).join('')}
+ function open(k){S.md[S.i]=1;const u=S.mg.map(g=>g.k);S.m={id:Date.now(),k:k||MK.find(x=>!u.includes(x))||pick(MK),ph:0,r:{},x:pick(VOTES.filter(v=>!S.mg.some(g=>g.x==v)).concat(S.mg.length>9?VOTES:[])),w:[0,0,0].map(()=>1500+Math.round(Math.random()*3000))};up()}
+ function fin(){const m=S.m,M=MINI[m.k];if(m?.ph!=1)return;m.ph=2;const R=Object.entries(m.r).filter(([id])=>S.pl[id]);let sc;
+  if(m.k=='vote'){const c={};R.forEach(([,v])=>c[v]=(c[v]||0)+1);const mx=Math.max(0,...Object.values(c)),top=Object.keys(c).filter(v=>c[v]==mx);
+   m.top=top;m.bt=mx?top.map(v=>S.pl[v]?.nm).join(' et ')+` : ${mx} vote${mx>1?'s':''}`:'Personne n\'a voté';
+   sc=[0,1,2].map(t=>{const q=team(t).filter(([id])=>id in m.r);return q.length?team(t).filter(([id])=>top.includes(m.r[id])).length/team(t).length:null})}
+  else{const best=R.sort((a,b)=>M.lo?a[1]-b[1]:b[1]-a[1])[0];m.bt=best?`Meilleur score : ${S.pl[best[0]].nm}, ${M.f(best[1])}`:'Aucun score reçu';
+   sc=[0,1,2].map(t=>{const q=team(t).filter(([id])=>id in m.r).map(([id])=>m.r[id]);return q.length?q.reduce((a,b)=>a+b)/q.length:null})}
+  m.p=sc.map(x=>x==null||(m.k=='vote'&&!x)?0:3-sc.filter(y=>y!=null&&(M.lo?y<x:y>x)).length);S.mg.push({k:m.k,p:m.p,x:m.k=='vote'?m.x:''});up()}
+ function step(){const m=S.m;if(m.ph==0){m.ph=1;m.id=Date.now();m.r={};mend=Date.now()+MINI[m.k].fin*1000;up()}else if(m.ph==1)fin();else{S.m=null;go(1)}}
  const mix=()=>{const k=Object.keys(S.pl);for(let i=k.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[k[i],k[j]]=[k[j],k[i]]}k.forEach((id,x)=>S.pl[id].t=x%3)};
  const small=()=>[0,1,2].sort((a,b)=>team(a).length-team(b).length)[0];
  function gage(){const ids=Object.keys(S.pl);if(!ids.length)return;const c=id=>Object.values(S.g).filter(g=>g.id==id).length,old=S.g[S.i];delete S.g[S.i];
@@ -175,10 +209,11 @@ function host(){
  function reveal(){clearTimeout(auto);auto=0;rem=left();run=0;const i=S.i;if(!play()||S.s==2)return;
   const ok=[0,1,2].filter(t=>right(i,t)),f=ok.sort((x,y)=>S.a[i][x].at-S.a[i][y].at)[0];
   S.p[i]=[0,1,2].map(t=>right(i,t)?(S.a[i][t].c?1:2)+(t==f?1:0):0);S.s=2;if(!S.a[i]?.some(Boolean))gage();up()}
- const go=d=>{clearTimeout(auto);auto=0;if(S.i<0&&d>0)(Object.values(S.pl).every(p=>p.t<0)?mix():Object.values(S.pl).forEach(p=>{if(p.t<0)p.t=small()}));
+ const go=d=>{if(S.m){if(d>0)return step();S.m=null;$('pv').textContent='Précédente';return go(1)}if(d>0&&S.s==2&&S.i%10==9&&S.i<49&&!S.md[S.i]&&Object.keys(S.pl).length)return open();clearTimeout(auto);auto=0;if(S.i<0&&d>0)(Object.values(S.pl).every(p=>p.t<0)?mix():Object.values(S.pl).forEach(p=>{if(p.t<0)p.t=small()}));
   S.i=Math.max(-1,Math.min(50,S.i+d));S.s=play()&&S.p[S.i]?2:0;rem=S.d;run=play()&&!S.s?1:0;end=Date.now()+S.d*1000;up();scrollTo(0,0)};
- setInterval(()=>{if(!run)return;tick();if(left()<=0)reveal()},200);
+ setInterval(()=>{if(S.m?.ph==1&&Date.now()>mend)fin();if(!run)return;tick();if(left()<=0)reveal()},200);
  $('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('rp').onclick=reveal;$('ga').onclick=()=>{gage();up()};
+ $('mj').onclick=()=>open(S.m?MK[(MK.indexOf(S.m.k)+1)%4]:0);
  $('dr').onclick=()=>{mix();up()};$('du').onclick=()=>{S.d=DUR[(DUR.indexOf(S.d)+1)%3];draw()};
  $('tm').onclick=()=>{if(run){rem=left();run=0}else{end=Date.now()+rem*1000;run=1}up()};
  $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
@@ -187,7 +222,11 @@ function host(){
  $('rs').onclick=()=>{if(!ask){ask=1;$('rs').textContent='Tout effacer ?';setTimeout(()=>{ask=0;$('rs').textContent='Nouvelle partie'},4000);return}ls.set('quizTV2',neu());location.reload()};
  net(T+'a/+',(tp,m)=>{const id=tp.split('/').pop(),n=Number(m.n);if(!/^[a-z0-9]{8}$/.test(id)||!n||S.out.includes(id))return;
   let P=S.pl[id];if(P&&n<=P.n)return;if(!P){if(Object.keys(S.pl).length>=15)return;P=S.pl[id]={nm:'',t:S.i<0?-1:small(),n:0}}
-  P.n=n;P.nm=cut(m.nm,14).trim()||'Joueur';const i=S.i,t=P.t;
+  P.n=n;P.nm=cut(m.nm,14).trim()||'Joueur';
+  if(S.m?.ph==1&&m.mg&&m.mg.id==S.m.id&&!(id in S.m.r)){const v=m.mg.s,M=MINI[S.m.k];
+   if(S.m.k=='vote'){if(Object.hasOwn(S.pl,v))S.m.r[id]=v}else if(Number.isFinite(v))S.m.r[id]=Math.max(0,Math.min(M.max,v));
+   if(Object.keys(S.pl).every(k=>k in S.m.r))mend=Math.min(mend,Date.now()+700)}
+  const i=S.i,t=P.t;
   if(play()&&m.i==i&&!S.s&&t>=0){const A=S.a[i]??=[null,null,null],C=S.tc[i]??=[0,0,0];
    if(!A[t]){if(m.c)C[t]=1;if(m.j&&S.j[t]<0)S.j[t]=i;if(m.v&&left()>0){A[t]={v:cut(m.v,60),by:P.nm,c:C[t],at:S.d-left()};
     if([0,1,2].every(k=>A[k]||!team(k).length)&&!auto)auto=setTimeout(reveal,1200)}}}
@@ -197,7 +236,7 @@ function host(){
 
 function phone(c){
  document.body.className='ph';const T='quiz9000/'+c+'/',K='quizTel2'+c;
- let me=ls.get(K)||{id:Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''),nm:'',i:-9,v:'',c:0,j:0},G=null,key='',jc=0;
+ let me=ls.get(K)||{id:Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''),nm:'',i:-9,v:'',c:0,j:0},G=null,key='',jc=0,mt=0;
  $('m').innerHTML='<header><h1 id="who">Quiz du réveillon</h1><span id="net">Connexion en cours</span></header><section class="scr" id="scr"></section>';
  const say=cl=>{if(!me.nm)return;if(!cl)me.n=Math.max(Date.now(),(me.n||0)+1);ls.set(K,me);const{id,...o}=me;send(T+'a/'+id,o,cl)};
  const left=()=>G.run?Math.max(0,Math.min(G.tl,G.tl-(Date.now()-G.at)/1000)):G.tl;
@@ -208,7 +247,8 @@ function phone(c){
   const t=G.pl.find(p=>p[0]==me.id)?.[2]??-1,mates=G.pl.filter(p=>p[2]==t&&p[0]!=me.id).map(p=>p[1]);
   $('who').textContent=t<0?me.nm:G.nm[t]+' : '+G.sc[t]+' pts';
   if(G.i!=me.i){me.i=G.i;me.v='';me.c=0;me.j=0;jc=0;ls.set(K,me)}
-  const nk=JSON.stringify([t,G.i,G.s,G.ta[t],G.tc[t],G.j[t],jc,G.run,G.s==2?[G.pt[t],G.g]:0,G.i<0?[mates,G.nm[t]]:0]);if(nk==key)return;key=nk;
+  if(G.m)return mini(G.m);
+  mt=0;const nk=JSON.stringify([t,G.i,G.s,G.ta[t],G.tc[t],G.j[t],jc,G.run,G.s==2?[G.pt[t],G.g]:0,G.i<0?[mates,G.nm[t]]:0]);if(nk==key)return;key=nk;
   if(t<0)h='<h2>C\'est bon, '+e(me.nm)+' !</h2><p>Regarde la télé : le tirage des équipes arrive.</p>';
   else if(G.i<0)h=`<h2>Tu joues avec ${e(G.nm[t])}</h2><p>${mates.length?'Avec '+e(mates.join(', ')):'Pas encore de coéquipier'}</p>`;
   else if(G.i==50)h=`<h2>C'est fini !</h2><p>${G.sc[t]} points. Le podium est sur la télé.</p>`;
@@ -218,6 +258,24 @@ function phone(c){
    else{h+='<div class="col">'+(G.tc[t]?G.ch.map((x,k)=>`<button data-c="${k}">${e(x)}</button>`).join(''):`<input id="v" maxlength="60" autocomplete="off" aria-label="Ta réponse" placeholder="Ta réponse"><button class="go" data-x="s">Envoyer pour l'équipe (2 points)</button><button data-x="c">Voir les 4 choix (1 point)</button>`)+'</div>';
     const o=G.j[t];h+=`<button data-x="j" ${o>=0?'disabled':''}>${o==G.i?'Joker posé : points doublés':o>=0?'Joker déjà utilisé':jc?'Confirmer le joker ?':"Poser le joker de l'équipe"}</button>`}}
   $('scr').innerHTML=h;if($('v')){if(old)$('v').value=old;if(foc)$('v').focus()}tick();
+ }
+ function mini(m){const M=MINI[m.k],done=me.mg?.id==m.id,nk='m'+m.id+m.ph+done;if(nk==key||!M)return;key=nk;
+  const box=h=>$('scr').innerHTML=h,T0=`<p class="th">Mini-jeu : ${M.t}</p>`;
+  if(m.ph!=1||done){mt=0;return box(T0+(m.ph==0?`<h2>Prêt ?</h2><p>${M.d}</p>`:m.ph==2?'<h2>Terminé !</h2><p>Les résultats sont sur la télé.</p>':`<h2>${m.k=='vote'?'A voté !':e(M.f(me.mg.s))}</h2><p>On attend les autres.</p>`))}
+  const my=mt=m.id,on=()=>mt==my,wait=(ms,f)=>setTimeout(()=>on()&&f(),ms),end=x=>{if(!on())return;mt=0;me.mg={id:m.id,s:x};say();navigator.vibrate?.(60);draw()};
+  const pad=(txt,f)=>{box(T0+`<button id="pad">${txt}</button>`);$('pad').onpointerdown=x=>{x.preventDefault();if(on())f()}};
+  if(m.k=='vote'){box(T0+`<h2>${e(m.x)}</h2><div class="col">${G.pl.map(p=>`<button data-vote="${e(p[0])}">${e(p[1])}</button>`).join('')}</div>`);
+   $('scr').querySelectorAll('[data-vote]').forEach(b=>b.addEventListener('click',()=>end(b.dataset.vote)));return}
+  const cd=k=>{if(k){box(T0+`<p>${M.d}</p><b class="n huge">${k}</b>`);wait(1000,()=>cd(k-1))}else play()};cd(3);
+  function play(){
+   if(m.k=='tap'){let n=0;pad('0',()=>{n++;$('pad').textContent=n});wait(10000,()=>end(n))}
+   if(m.k=='dix'){const t0=performance.now();pad('0,0',()=>end(Math.min(10,Math.abs((performance.now()-t0)/1000-10))));
+    const go=()=>{if(!on())return;const s=(performance.now()-t0)/1000;if(s>=3){$('pad').textContent='Stop !';return}$('pad').textContent=s.toFixed(1).replace('.',',');requestAnimationFrame(go)};go();wait(20000,()=>end(10))}
+   if(m.k=='ref'){const L=[];const one=()=>{if(L.length==3)return end(L.reduce((a,b)=>a+b)/3);const q=L.length;let t0=0,ok=1;
+     const res=(ms,x)=>{ok=0;L.push(ms);$('pad').className='';$('pad').textContent=x;wait(900,one)};
+     pad(`Attends... (${q+1} sur 3)`,()=>{if(!ok)return;if(!t0)res(1000,'Trop tôt !');else{const d=Math.min(1000,performance.now()-t0);res(d,Math.round(d)+' ms')}});
+     wait(m.w[q],()=>{if(!ok)return;$('pad').className='hit';$('pad').textContent='Appuie !';requestAnimationFrame(()=>t0=performance.now());wait(1000,()=>{if(ok&&L.length==q)res(1000,'Trop tard !')})})};one()}
+  }
  }
  const tick=()=>{if(G&&$('cd'))$('cd').textContent=G.run?Math.ceil(left())+' s':'en pause'};setInterval(tick,250);
  const ok=()=>{const v=$('v')?.value.trim();if(v){me.v=v;say()}};
@@ -230,7 +288,7 @@ function phone(c){
   // relais public : on ne garde que des nombres et des textes bornés
   const N=x=>Number(x)||0,L=(x,f)=>[0,1,2].map(k=>f(x?.[k])),W=(x,n)=>Array.isArray(x)?x.slice(0,n):[];
   G={n:N(m.n),i:N(m.i),s:N(m.s),tl:N(m.tl),run:N(m.run),at:Date.now(),nm:L(m.nm,x=>cut(x,22)),sc:L(m.sc,N),j:L(m.j,N),pt:L(m.pt,N),tc:L(m.tc,N),ta:L(m.ta,x=>Array.isArray(x)?[cut(x[0],60),cut(x[1],14)]:0),
-   pl:W(m.pl,15).map(x=>[cut(x?.[0],8),cut(x?.[1],14),N(x?.[2])]),q:cut(m.q,300),th:cut(m.th,60),r:cut(m.r,120),ch:W(m.ch,4).map(x=>cut(x,120)),g:Array.isArray(m.g)?[cut(m.g[0],8),cut(m.g[1],200)]:0};draw()},cl=>say(cl));
+   pl:W(m.pl,15).map(x=>[cut(x?.[0],8),cut(x?.[1],14),N(x?.[2])]),q:cut(m.q,300),th:cut(m.th,60),r:cut(m.r,120),ch:W(m.ch,4).map(x=>cut(x,120)),g:Array.isArray(m.g)?[cut(m.g[0],8),cut(m.g[1],200)]:0,m:m.m&&Object.hasOwn(MINI,m.m.k)?{id:N(m.m.id),k:m.m.k,ph:N(m.m.ph),x:cut(m.m.x,120),w:L(m.m.w,x=>Math.max(800,Math.min(6000,N(x))))}:0};draw()},cl=>say(cl));
  draw();
 }
 }</script></body></html>
