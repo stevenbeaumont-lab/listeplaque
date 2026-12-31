@@ -864,6 +864,7 @@ const NAV_ICONS = {
   livraison: CheckCircle2,
   noel: TreePine,
   quiz: Trophy,
+  quiztest: Check,
   challenge: Trophy,
   dashboard: TrendingUp,
   dossiers: FileText,
@@ -887,6 +888,7 @@ function buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarke
     rdvMe && { id: "rdv", label: rdvMe.role === "admin" ? "Rapports RDV" : "Mes RDV", group: "Commercial", count: rdvOverdueCount },
     permissions.dashboard && { id: "dashboard", label: "Tableau de bord", group: "Pilotage" },
     permissions.vendeurs && { id: "reglages", label: "Réglages", group: "Administration" },
+    permissions.quiz && { id: "quiztest", label: "Test du quiz", group: "Privé", beta: true },
     permissions.quiz && { id: "quiz", label: "Quiz", group: "Privé" },
   ].filter(Boolean);
 }
@@ -17131,7 +17133,7 @@ export default function App() {
     if (tab === "rdv" && rdvMe === null) { setTab("vehicules"); return; }
     if (tab === "livraison" && livraisonDroit === "") { setTab("vehicules"); return; }
     if (tab === "noel" && noelMember === false) { setTab("vehicules"); return; }
-    const gated = { dossiers: permissions.dossiers, accidentes: permissions.accidentes, dashboard: permissions.dashboard, quiz: permissions.quiz };
+    const gated = { dossiers: permissions.dossiers, accidentes: permissions.accidentes, dashboard: permissions.dashboard, quiz: permissions.quiz, quiztest: permissions.quiz };
     if (tab in gated && !gated[tab]) setTab("vehicules");
   }, [tab, permissions, rdvMe, livraisonDroit, noelMember]);
 
@@ -17328,11 +17330,11 @@ export default function App() {
             ) : null
           ) : tab === "noel" ? (
             noelMember ? <NoelTab vendeursList={vendeursList} showToast={showToast} onClose={() => setTab("vehicules")} /> : null
-          ) : tab === "quiz" ? (
+          ) : tab === "quiz" || tab === "quiztest" ? (
             permissions.quiz ? (
               <div className="space-y-3">
-                <a href="./quiz/" target="_blank" rel="noopener" className={`inline-flex min-h-[44px] items-center rounded-lg border px-4 text-sm font-semibold ${dark ? "border-zinc-700 text-zinc-100" : "border-stone-300 text-stone-800"}`}>Ouvrir le quiz seul, pour la télé</a>
-                <iframe src="./quiz/" title="Quiz" allow="fullscreen" className="block h-[82vh] min-h-[640px] w-full rounded-2xl border-0" />
+                <a href={tab === "quiztest" ? "./quiz/?test" : "./quiz/"} target="_blank" rel="noopener" className={`inline-flex min-h-[44px] items-center rounded-lg border px-4 text-sm font-semibold ${dark ? "border-zinc-700 text-zinc-100" : "border-stone-300 text-stone-800"}`}>{tab === "quiztest" ? "Ouvrir le test seul, pour la télé" : "Ouvrir le quiz seul, pour la télé"}</a>
+                <iframe key={tab} src={tab === "quiztest" ? "./quiz/?test" : "./quiz/"} title="Quiz" allow="fullscreen" className="block h-[82vh] min-h-[640px] w-full rounded-2xl border-0" />
               </div>
             ) : null
           ) : tab === "marketing" ? (
