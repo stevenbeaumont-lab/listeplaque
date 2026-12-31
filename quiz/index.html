@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Quiz du réveillon 90-2000</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{--y:#ffd626;--ink:#241046;--p:#f0257f;--t:#12b5b0;--w:#fffdf4}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color-scheme:light;background:var(--y);color:var(--ink);font:18px/1.4 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,b.n{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;overflow-wrap:anywhere}p{margin:0}
+button,input{font:500 17px Rubik,system-ui,sans-serif;color:var(--ink);min-height:48px;border:3px solid var(--ink);border-radius:12px;background:var(--w);padding:8px 14px}
+button{cursor:pointer}.go{background:#d8146a;color:#fff;font-weight:700}button:disabled{color:#6b6078;background:#ece6d6;border-color:#8d8398}
+:focus-visible{outline:4px solid var(--t);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding:16px;display:grid;gap:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center}header h1{font-size:clamp(22px,3vw,36px);flex:1 1 220px}
+#net{font-size:15px;font-weight:700;padding:6px 12px;border-radius:30px;background:var(--w)}#net.ok{background:var(--t)}
+.scr{background:var(--w);border:12px solid var(--ink);border-radius:28px;padding:clamp(16px,3vw,40px);display:grid;gap:16px;align-content:center}
+.tv .scr{min-height:46vh}.tv .scr h2{font-size:clamp(28px,4.4vw,60px);text-wrap:balance}
+.th{font-weight:700;color:#b80f5b;font-size:1.1em}
+.an{background:var(--t);border-radius:12px;padding:12px 18px;font-size:clamp(22px,2.6vw,34px);font-weight:700}.an small{display:block;font-size:18px;font-weight:400}
+nav{display:flex;flex-wrap:wrap;gap:10px}nav button{flex:1 1 130px}
+#ts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.t{background:var(--w);border:3px solid var(--ink);border-radius:18px;padding:14px;display:grid;gap:8px;align-content:start}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:20px;overflow-wrap:anywhere}.hd b{font-size:44px}
+.t.rdy{background:#c9f3ee}.rep{font-size:22px;font-weight:700;overflow-wrap:anywhere}
+.pt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pt .on{background:var(--ink);color:#fff}
+.join{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:center}#qr svg{width:100%;height:auto;display:block}ol{margin:0;padding-left:22px}li{margin:8px 0}
+.po{display:grid;gap:10px}.po div{display:flex;justify-content:space-between;align-items:center;border:3px solid var(--ink);border-radius:12px;padding:8px 16px;font-weight:700;font-size:24px}.po .g{background:var(--y)}.po b{font-size:40px}
+.ph main{max-width:520px}.ph h2{font-size:27px}.ph .scr{border-width:8px}.col{display:grid;gap:10px}.col input{width:100%;font-size:20px}.col button{min-height:56px}.warn{background:#ffe1ec;border-radius:12px;padding:12px}
+@media(max-width:640px){#ts,.join{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main id="m"></main>
+<script src="mqtt.min.js"></script><script src="qrcode.js"></script>
+<script>{
+const R=['La cour de récré','Dessins animés','Musique','Télé, ciné','Francs, euros et actu'];
+const Q=`Quel petit animal virtuel de poche fallait-il nourrir et soigner, même en classe ?|Le Tamagotchi|Le Furby|Le Digimon|Le Polly Pocket|Créé par Bandai au Japon en 1996.
+À quel jeu de serpent jouait-on sur les téléphones Nokia ?|Snake|Tetris|Bounce|Pac-Man|
+Comment appelait-on les rondelles de carton que l'on gagnait en les retournant ?|Les pogs|Les billes|Les jojo's|Les tazos en bois|On tapait dessus avec un « kini », plus lourd.
+Quel jouet de combat est une toupie que l'on lance dans une arène ?|Beyblade|Bakugan|Yu-Gi-Oh!|Bionicle|
+Quelle peluche robot à grandes oreilles parlait sa propre langue, dès 1998 ?|Furby|Teddy Ruxpin|Aibo|Gremlin|Sa langue s'appelle le furbish.
+Combien y a-t-il de Pokémon dans la première génération, Mew compris ?|151|150|149|251|
+Sur MSN Messenger, comment faisait-on trembler la fenêtre d'un ami ?|Avec un Wizz|Avec un Poke|Avec un Buzz|Avec un Ping|
+Quelle radio a lancé les blogs où toute une génération a écrit « lâche tes coms » ?|Skyrock|NRJ|Fun Radio|Ado FM|Les Skyblogs, lancés en 2002.
+Quelle console portable Nintendo est sortie en 1998 ?|La Game Boy Color|La Game Boy Advance|La Nintendo DS|La Game Gear|
+Qui marque le troisième but de la finale France-Brésil 1998 ?|Emmanuel Petit|Zinédine Zidane|Lilian Thuram|David Trezeguet|Zidane avait marqué les deux premiers.
+Dans Pokémon, comment s'appellent les deux humains de la Team Rocket qui poursuivent Sacha ?|Jessie et James|Ondine et Pierre|Régis et Giovanni|Flora et Max|
+Dans Totally Spies!, qui complète le trio avec Sam et Clover ?|Alex|Mandy|Britney|Kim|
+De quelle fille Titeuf est-il amoureux ?|Nadia|Dumbo|Ramatou|Nathalie|
+Dans Toy Story, comment s'appelle le garçon à qui appartiennent Woody et Buzz ?|Andy|Sid|Bobby|Kevin|
+Dans Sailor Moon, quel animal est Luna ?|Une chatte|Une lapine|Une chouette|Une renarde|
+Dans Les Razmoket, qui est Angelica pour Tommy ?|Sa cousine|Sa grande sœur|Sa voisine|Sa baby-sitter|
+En quelle année sort Le Roi lion au cinéma ?|1994|1992|1996|1998|
+Sur quelle planète est né Sangoku ?|Végéta|Namek|La Terre|Freezer|
+Combien d'extraterrestres squattent la maison des Zinzins de l'espace ?|5|3|4|6|Etno, Candy, Bud, Gorgious et Stéréo.
+Dans Code Lyoko, quel est le nom du programme ennemi ?|XANA|Aelita|Carthage|Odd|
+Quel groupe danois chante Barbie Girl ?|Aqua|Ace of Base|Vengaboys|Whigfield|Sorti en 1997.
+Qui remporte la toute première Star Academy en France ?|Jenifer|Nolwenn Leroy|Mario|Élodie Frégé|Finale en janvier 2002.
+Quelle émission a révélé les L5 en 2001 ?|Popstars|Star Academy|Nouvelle Star|Graines de star|
+Quel était le surnom de Victoria Beckham dans les Spice Girls ?|Posh Spice|Ginger Spice|Sporty Spice|Baby Spice|
+De quelle comédie musicale vient la chanson Belle ?|Notre-Dame de Paris|Roméo et Juliette|Les Dix Commandements|Le Roi Soleil|Avec Garou, Daniel Lavoie et Patrick Fiori.
+Quel groupe italien chante Blue (Da Ba Dee) ?|Eiffel 65|Gigi D'Agostino|Prezioso|Corona|
+Quelle chanteuse a écrit Moi... Lolita pour Alizée ?|Mylène Farmer|Zazie|Lara Fabian|Ophélie Winter|Musique de Laurent Boutonnat, en 2000.
+Quel duo espagnol a fait danser le monde entier avec Macarena ?|Los del Río|Las Ketchup|Los Lobos|Gipsy Kings|
+Sur quel album de Daft Punk trouve-t-on One More Time ?|Discovery|Homework|Human After All|Alive 2007|
+Comment s'appelle l'album d'IAM sorti en 1997 ?|L'École du micro d'argent|Ombre est lumière|Paris sous les bombes|Première consultation|C'est l'album de Petit frère.
+Dans Friends, comment s'appelle le café où se retrouve la bande ?|Central Perk|Monk's Café|MacLaren's|Le Peach Pit|
+Dans Matrix, de quelle couleur est la pilule que prend Néo ?|Rouge|Bleue|Verte|Blanche|
+Qui sont les gagnants de la première saison de Loft Story ?|Loana et Christophe|Loana et Jean-Édouard|Laure et Christophe|Kenza et Steevy|En 2001 sur M6.
+Dans le premier film Taxi, quelle voiture conduit Daniel ?|Une Peugeot 406|Une Peugeot 405|Une Citroën Xantia|Une Renault Safrane|
+Quels surnoms se donnent Jean et Alex dans Un gars, une fille ?|Loulou et Chouchou|Doudou et Minou|Bibou et Bibiche|Lapin et Poussin|
+Qui joue Numérobis dans Astérix et Obélix : Mission Cléopâtre ?|Jamel Debbouze|Édouard Baer|Gérard Darmon|Dieudonné|
+Qui présentait Qui veut gagner des millions ? à ses débuts en France ?|Jean-Pierre Foucault|Julien Lepers|Vincent Lagaf'|Nagui|
+Combien d'Oscars Titanic a-t-il remportés ?|11|9|10|14|Il avait 14 nominations.
+Dans Fort Boyard, comment s'appelle la dompteuse de tigres ?|Félindra|Monique|Lady Boo|Passe-Partout|
+Dans Le Dîner de cons, pour quel ministère travaille François Pignon ?|Les Finances|La Culture|L'Intérieur|L'Agriculture|Son ami Cheval y est contrôleur fiscal.
+À quelle date les pièces et billets en euros arrivent-ils dans nos poches ?|Le 1er janvier 2002|Le 1er janvier 1999|Le 1er janvier 2000|Le 1er janvier 2001|Il y a pile 25 ans à minuit ce soir !
+Quel écrivain figurait sur le dernier billet de 50 francs ?|Antoine de Saint-Exupéry|Victor Hugo|Voltaire|Jules Verne|Avec le Petit Prince à côté de lui.
+100 francs, cela faisait environ combien d'euros ?|15 €|10 €|20 €|65 €|15,24 € exactement.
+Quel couple figurait sur le dernier billet de 500 francs ?|Pierre et Marie Curie|Sartre et Beauvoir|Napoléon et Joséphine|Les frères Lumière|
+Quelle ministre a donné son nom aux lois sur les 35 heures ?|Martine Aubry|Élisabeth Guigou|Ségolène Royal|Simone Veil|
+Quelle banque américaine fait faillite en septembre 2008 ?|Lehman Brothers|Goldman Sachs|JP Morgan|Morgan Stanley|
+Quelle entreprise lance l'iPod en 2001 ?|Apple|Sony|Archos|Samsung|
+Quel est le taux exact : 1 euro = ... francs ?|6,55957|6,95557|6,56955|6,59557|
+Quelle banque française annonce en janvier 2008 une perte de trading de 4,9 milliards d'euros ?|Société Générale|BNP Paribas|Crédit Lyonnais|Natixis|
+Combien de pays passent aux pièces et billets en euros le 1er janvier 2002 ?|12|10|11|15|`.split('\n').map(l=>l.split('|'));
+const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+// Relais publics : on se connecte à tous, un seul suffit.
+const B=window.__B||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+let C=[];
+function net(subs,onmsg,onup){
+ const st=()=>{const k=C.filter(c=>c.connected).length,n=$('net');if(n){n.textContent=k?'Connecté':'Connexion en cours';n.className=k?'ok':''}};
+ C=B.map(u=>{const c=mqtt.connect(u,{reconnectPeriod:2500,connectTimeout:8000,keepalive:25,queueQoSZero:false});
+  c.on('connect',()=>{c.subscribe(subs,{qos:1});onup(c);st()});c.on('close',st);c.on('error',()=>{});
+  c.on('message',(t,b)=>{try{onmsg(t,JSON.parse(b.toString()))}catch(x){}});return c});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)C.forEach(c=>{if(!c.connected)c.reconnect()})});
+ net.st=st;
+}
+const send=(t,o,c)=>(c?[c]:C).forEach(x=>{if(x.connected)x.publish(t,JSON.stringify(o),{qos:1,retain:true})});
+const cut=(s,n)=>String(s??'').slice(0,n);
+const choices=i=>{const c=Q[i].slice(2,5);c.splice(((i+1)*2654435761>>>0)>>>30,0,Q[i][1]);return c};
+const norm=s=>s.toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/(\d)[.,](\d)/g,'$1$2').replace(/€/g,' ').replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w&&!['le','la','les','l','un','une','des','de','du','d','et','a','avec','euros','euro','pays','sa','extraterrestres'].includes(w)).sort().join(' ');
+const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const r=[i];for(let j=1;j<=b.length;j++)r[j]=Math.min(p[j]+1,r[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));p=r}return p[b.length]};
+const good=(v,q)=>{const a=norm(v),b=norm(q);return !!a&&a.replace(/\D/g,'')==b.replace(/\D/g,'')&&lev(a.replace(/ /g,''),b.replace(/ /g,''))<=Math.floor(b.length/6)};
+const room=location.hash.slice(1);
+if(/^[a-z0-9]{10}$/.test(room))phone(room);else host();
+addEventListener('hashchange',()=>location.reload());
+
+function host(){
+ document.body.className='tv';
+ const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+ const neu=()=>({c:code(),i:-1,s:0,n:['Équipe 1','Équipe 2','Équipe 3'],on:[0,0,0],p:{},j:[-1,-1,-1],a:{},seen:[0,0,0]});
+ let S=ls.get('quizTV')||neu(),iv=0,left=0,ask=0;const T='quiz9000/'+S.c+'/';
+ const tot=t=>Object.entries(S.p).reduce((a,[q,v])=>a+(v[t]||0)*(S.j[t]==q?2:1),0);
+ const play=()=>S.i>=0&&S.i<50;
+ const pub=c=>{const i=S.i,p=play();send(T+'s',{n:Date.now(),i,s:S.s,nm:S.n,sc:[0,1,2].map(tot),j:S.j,q:p?Q[i][0]:'',th:p?R[i/10|0]:'',ch:p?choices(i):[],r:p&&S.s==2?Q[i][1]:'',pt:p?S.p[i]||[0,0,0]:[]},c)};
+ $('m').innerHTML=`<header><h1>Quiz du réveillon 90-2000</h1><span id="net">Connexion en cours</span><button id="fs">Plein écran</button><button id="rs">Nouvelle partie</button></header><section class="scr" id="scr"></section><nav><button id="pv">Précédente</button><button id="tm">Chrono 30 s</button><button id="rp" class="go">Voir la réponse</button><button id="nx">Suivante</button></nav><section id="ts"></section>`;
+ const link=location.href.split('#')[0]+'#'+S.c;
+ function stop(){clearInterval(iv);iv=0;$('tm').textContent='Chrono 30 s'}
+ function draw(){
+  const i=S.i,p=play(),A=S.a[i]||[];ls.set('quizTV',S);
+  $('pv').hidden=i<0;$('tm').hidden=$('rp').hidden=!p;$('tm').disabled=S.s>0;$('rp').disabled=S.s==2;$('rp').className=S.s==2?'':'go';
+  $('nx').hidden=i==50;$('nx').textContent=i<0?'Commencer':i==49?'Voir le podium':'Suivante';$('nx').className=i<0||S.s==2?'go':'';
+  if(i<0){if(!$('qr')){$('scr').innerHTML=`<div class="join"><div id="qr"></div><div class="col"><h2>Un téléphone par équipe</h2><ol><li>Scannez le code avec l'appareil photo.</li><li>Choisissez votre équipe et son nom.</li><li>Réponse écrite : 2 points. Avec les 4 choix : 1 point.</li><li>Un joker par équipe double les points d'une question.</li></ol>${location.protocol=='file:'?'<p class="warn">Cette page est ouverte depuis le Mac : les téléphones ne peuvent pas la voir. Mettez le dossier en ligne, puis ouvrez son adresse.</p>':''}</div></div>`;
+   const q=qrcode(0,'M');q.addData(link);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}}
+  else if(i==50){const o=[0,1,2].sort((a,b)=>tot(b)-tot(a)),m=tot(o[0]),w=o.filter(t=>tot(t)==m);
+   $('scr').innerHTML=`<h2>${w.length>1?'Égalité en tête !':'Victoire : '+e(S.n[w[0]])+' !'}</h2><div class="po">${o.map(t=>`<div class="${tot(t)==m?'g':''}"><span>${e(S.n[t])}</span><b class="n">${tot(t)}</b></div>`).join('')}</div>${w.length>1?'<p><strong>Question subsidiaire, au plus proche :</strong> combien pesait un Nokia 3310, en grammes ?</p><details><summary>Voir la réponse</summary>133 grammes</details>':''}`}
+  else $('scr').innerHTML=`<p class="th">Manche ${(i/10|0)+1} : ${R[i/10|0]}, question ${i+1} sur 50</p><h2>${Q[i][0]}</h2>${S.s==2?`<div class="an">${Q[i][1]}${Q[i][5]?`<small>${Q[i][5]}</small>`:''}</div>`:S.s==1?'<p class="th">Temps écoulé, réponses fermées</p>':[0,1,2].every(t=>A[t]?.v)?'<p class="th">Les 3 équipes ont répondu !</p>':''}`;
+  $('ts').hidden=i==50;const v=S.p[i]||[0,0,0];
+  $('ts').innerHTML=S.n.map((n,t)=>{const a=A[t]||{};return`<div class="t ${(i<0?S.on[t]:a.v&&S.s<2)?'rdy':''}"><div class="hd"><span>${e(n)}</span>${i<0?'':`<b class="n">${tot(t)}</b>`}</div>${i<0?`<p>${S.on[t]?'Téléphone connecté':'En attente du téléphone'}</p>`:S.s==2?`<p class="rep">${a.v?e(a.v):'Pas de réponse'}</p><div class="pt">${[0,1,2].map(k=>`<button data-t="${t}" data-k="${k}" class="${v[t]==k?'on':''}">${k?'+'+k:0}</button>`).join('')}</div>`:`<p>${a.v?'Réponse envoyée':'Réfléchit encore'}</p>`}${i>=0&&S.j[t]==i?'<p class="th">Joker : points doublés</p>':''}</div>`}).join('');
+ }
+ const up=()=>{draw();pub()};
+ const go=d=>{stop();S.i=Math.max(-1,Math.min(50,S.i+d));S.s=play()&&S.p[S.i]?2:0;up();scrollTo(0,0)};
+ function reveal(){stop();const i=S.i;S.s=2;S.p[i]=[0,1,2].map(t=>{const a=S.a[i]?.[t];return a?.v&&(a.c?a.v==Q[i][1]:good(a.v,Q[i][1]))?(a.c?1:2):0});up()}
+ $('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('rp').onclick=reveal;
+ $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+ $('tm').onclick=()=>{if(iv)return stop();left=30;$('tm').textContent='30 s';iv=setInterval(()=>{left--;$('tm').textContent=left+' s';if(left<=0){stop();S.s=1;up()}},1000)};
+ $('ts').onclick=x=>{const d=x.target.closest('[data-k]')?.dataset;if(d){S.p[S.i][d.t]=+d.k;up()}};
+ $('rs').onclick=()=>{if(!ask){ask=1;$('rs').textContent='Tout effacer ?';setTimeout(()=>{ask=0;$('rs').textContent='Nouvelle partie'},4000);return}ls.set('quizTV',neu());location.reload()};
+ net(T+'a/+',(t,m)=>{const k=+t.slice(-1);if(!(k>=0&&k<3)||!(m.n>S.seen[k]))return;S.seen[k]=m.n;S.on[k]=1;S.n[k]=cut(m.nm,22).trim()||'Équipe '+(k+1);
+  if(play()&&m.i==S.i&&!S.s){(S.a[S.i]??=[null,null,null])[k]=m.v?{v:cut(m.v,60),c:!!m.c}:null;
+   if(m.j&&S.j[k]<0)S.j[k]=S.i;else if(!m.j&&S.j[k]==S.i)S.j[k]=-1}
+  up()},pub);
+ draw();
+}
+
+function phone(c){
+ document.body.className='ph';const T='quiz9000/'+c+'/',K='quizTel'+c;
+ let me=ls.get(K)||{t:-1,nm:'',i:-9,v:'',c:0,j:0},G=null,key='';
+ $('m').innerHTML='<header><h1 id="who">Quiz du réveillon</h1><span id="net">Connexion en cours</span></header><section class="scr" id="scr"><p>On rejoint la partie. Le quiz doit être ouvert sur la télé.</p></section>';
+ const say=cl=>{if(me.t<0)return;if(!cl){me.n=Math.max(Date.now(),(me.n||0)+1)}ls.set(K,me);send(T+'a/'+me.t,me,cl)};
+ function draw(){
+  if(!G)return;if(me.t>=0)$('who').textContent=me.nm+' : '+G.sc[me.t]+' pts';
+  if(G.i!=me.i&&me.t>=0){me.i=G.i;me.v='';me.c=0;me.j=G.j[me.t]==G.i?1:0;ls.set(K,me)}
+  const nk=JSON.stringify([me.t,G.i,G.s,me.v,me.c,me.j,me.t>=0&&G.s==2?G.pt:0,me.t<0?G.nm:0]);if(nk==key)return;
+  const old=$('v')?.value;key=nk;let h;
+  if(me.t<0)h=`<h2>Votre équipe</h2><div class="col"><label>Nom de l'équipe<input id="nm" maxlength="22" placeholder="Les Tamagotchi" value="${e($('nm')?.value||'')}"></label>${G.nm.map((n,t)=>`<button data-t="${t}">Rejoindre la place ${t+1} (${e(n)})</button>`).join('')}</div>`;
+  else if(G.i<0)h='<h2>Vous êtes connectés !</h2><p>La première question va arriver ici.</p><button data-x="q">Changer d\'équipe</button>';
+  else if(G.i==50)h=`<h2>C'est fini !</h2><p>${G.sc[me.t]} points. Le podium est sur la télé.</p>`;
+  else{h=`<p class="th">${e(G.th)}, question ${G.i+1}</p><h2>${e(G.q)}</h2>`;
+   if(G.s==2)h+=`<div class="an">${e(G.r)}</div><p>${me.v?'Votre réponse : '+e(me.v):'Pas de réponse'}</p><p class="th">+${G.pt[me.t]*(G.j[me.t]==G.i?2:1)} points</p>`;
+   else if(G.s==1)h+=`<p class="th">Temps écoulé !</p><p>${me.v?'Votre réponse : '+e(me.v):'Pas de réponse envoyée'}</p>`;
+   else if(me.v)h+=`<div class="an">${e(me.v)}<small>Réponse envoyée</small></div><button data-x="m">Modifier</button>`;
+   else{h+='<div class="col">'+(me.c?G.ch.map((x,k)=>`<button data-c="${k}">${e(x)}</button>`).join(''):`<input id="v" maxlength="60" autocomplete="off" aria-label="Votre réponse" placeholder="Votre réponse"><button class="go" data-x="s">Envoyer (2 points)</button><button data-x="c">Voir les 4 choix (1 point)</button>`)+'</div>'}
+   const us=G.j[me.t]>=0&&G.j[me.t]!=G.i;if(!G.s)h+=`<button data-x="j" ${us?'disabled':''}>${us?'Joker déjà utilisé':me.j?'Joker posé (annuler)':'Poser le joker (points doublés)'}</button>`}
+  $('scr').innerHTML=h;if(old&&$('v'))$('v').value=old;
+ }
+ const ok=()=>{const v=$('v')?.value.trim();if(v){me.v=v;say();draw()}};
+ $('scr').onclick=x=>{const b=x.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.t){me.t=+d.t;me.nm=$('nm').value.trim()||'Équipe '+(me.t+1);me.i=-9;draw();say()}
+  else if(d.c){me.v=G.ch[d.c];say()}
+  else if(d.x=='s')return ok();else if(d.x=='c'){me.c=1;say()}else if(d.x=='m'){me.v='';say()}else if(d.x=='j'){me.j=me.j?0:1;say()}else if(d.x=='q')me.t=-1;
+  draw()};
+ $('scr').onkeydown=x=>{if(x.key=='Enter'&&x.target.id=='v')ok()};
+ net(T+'s',(t,m)=>{if(G&&m.n<=G.n)return;
+  // relais public : on ne garde que des nombres et des textes bornés
+  const N=x=>Number(x)||0,L=(x,f)=>[0,1,2].map(k=>f(x?.[k]));
+  G={n:N(m.n),i:N(m.i),s:N(m.s),nm:L(m.nm,x=>cut(x,22)),sc:L(m.sc,N),j:L(m.j,N),pt:L(m.pt,N),q:cut(m.q,300),th:cut(m.th,60),r:cut(m.r,120),ch:(Array.isArray(m.ch)?m.ch:[]).slice(0,4).map(x=>cut(x,120))};draw()},cl=>say(cl));
+}
+}</script></body></html>

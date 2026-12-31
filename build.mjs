@@ -66,6 +66,7 @@ writeFileSync(`dist/${jsName}`, code);
 writeFileSync("dist/index.html", out);
 if (existsSync(".nojekyll")) copyFileSync(".nojekyll", "dist/.nojekyll");
 if (existsSync("noel.html")) copyFileSync("noel.html", "dist/noel.html"); // page festive autonome (voir noel.html)
+if (existsSync("quiz")) cpSync("quiz", "dist/quiz", { recursive: true }); // quiz de soirée autonome (écran télé + téléphones)
 // l'ancien design (figé au 28/11/2026), gardé accessible à /ancien/ pour pouvoir y revenir
 if (existsSync("ancien")) cpSync("ancien", "dist/ancien", { recursive: true });
 console.log(`build ok: dist/${jsName} (${(code.length / 1024).toFixed(0)} KB JS) + dist/${cssName} (${(css.length / 1024).toFixed(0)} KB CSS)`);

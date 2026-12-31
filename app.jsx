@@ -863,6 +863,7 @@ const NAV_ICONS = {
   marketing: Megaphone,
   livraison: CheckCircle2,
   noel: TreePine,
+  quiz: Trophy,
   challenge: Trophy,
   dashboard: TrendingUp,
   dossiers: FileText,
@@ -886,6 +887,7 @@ function buildNavItems(permissions, dossierUnmatchedCount, canProspect, canMarke
     rdvMe && { id: "rdv", label: rdvMe.role === "admin" ? "Rapports RDV" : "Mes RDV", group: "Commercial", count: rdvOverdueCount },
     permissions.dashboard && { id: "dashboard", label: "Tableau de bord", group: "Pilotage" },
     permissions.vendeurs && { id: "reglages", label: "Réglages", group: "Administration" },
+    permissions.quiz && { id: "quiz", label: "Quiz", group: "Privé" },
   ].filter(Boolean);
 }
 function Sidebar({ dark, tab, setTab, accidentCount, dossierUnmatchedCount, permissions, vendorName, roleLabel, canProspect, canMarketing, rdvMe, rdvOverdueCount, canLivraison, canNoel }) {
@@ -17072,7 +17074,8 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vendorName, vendeursList]);
 
-  const permissions = useMemo(() => getPermissions(vendorName, vendeursList), [vendorName, vendeursList]);
+  // quiz : onglet personnel, visible uniquement sur le compte de Steven
+  const permissions = useMemo(() => ({ ...getPermissions(vendorName, vendeursList), quiz: isSuperAdmin(vendorName) }), [vendorName, vendeursList]);
   const prospectionAccess = useProspectionAccess(authUserId);
   const canProspect = prospectionAccess.allowed;
   const marketingAccess = useMarketingAccess(authUserId);
@@ -17128,7 +17131,7 @@ export default function App() {
     if (tab === "rdv" && rdvMe === null) { setTab("vehicules"); return; }
     if (tab === "livraison" && livraisonDroit === "") { setTab("vehicules"); return; }
     if (tab === "noel" && noelMember === false) { setTab("vehicules"); return; }
-    const gated = { dossiers: permissions.dossiers, accidentes: permissions.accidentes, dashboard: permissions.dashboard };
+    const gated = { dossiers: permissions.dossiers, accidentes: permissions.accidentes, dashboard: permissions.dashboard, quiz: permissions.quiz };
     if (tab in gated && !gated[tab]) setTab("vehicules");
   }, [tab, permissions, rdvMe, livraisonDroit, noelMember]);
 
@@ -17325,6 +17328,13 @@ export default function App() {
             ) : null
           ) : tab === "noel" ? (
             noelMember ? <NoelTab vendeursList={vendeursList} showToast={showToast} onClose={() => setTab("vehicules")} /> : null
+          ) : tab === "quiz" ? (
+            permissions.quiz ? (
+              <div className="space-y-3">
+                <a href="./quiz/" target="_blank" rel="noopener" className={`inline-flex min-h-[44px] items-center rounded-lg border px-4 text-sm font-semibold ${dark ? "border-zinc-700 text-zinc-100" : "border-stone-300 text-stone-800"}`}>Ouvrir le quiz seul, pour la télé</a>
+                <iframe src="./quiz/" title="Quiz" allow="fullscreen" className="block h-[82vh] min-h-[640px] w-full rounded-2xl border-0" />
+              </div>
+            ) : null
           ) : tab === "marketing" ? (
             canMarketing ? (
               <MarketingTab dark={dark} me={marketingMe || vendorName} readOnly={marketingReadOnly_} sites={marketingAccess.sites} budgetSites={marketingAccess.budgetSites} extraPeople={marketingExtraPeople} showToast={showToast} />
