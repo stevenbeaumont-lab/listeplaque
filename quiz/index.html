@@ -1,93 +1,108 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Quiz du réveillon 90-2000</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap">
 <style>
-:root{--y:#ffd626;--ink:#241046;--p:#f0257f;--t:#12b5b0;--w:#fffdf4}
+:root{--y:#ffd626;--ink:#241046;--p:#f0257f;--t:#12b5b0;--w:#fffdf4;--r:#b80f5b}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;color-scheme:light;background:var(--y);color:var(--ink);font:18px/1.4 Rubik,system-ui,sans-serif;overflow-x:clip}
 h1,h2,b.n{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;overflow-wrap:anywhere}p{margin:0}
 button,input{font:500 17px Rubik,system-ui,sans-serif;color:var(--ink);min-height:48px;border:3px solid var(--ink);border-radius:12px;background:var(--w);padding:8px 14px}
 button{cursor:pointer}.go{background:#d8146a;color:#fff;font-weight:700}button:disabled{color:#6b6078;background:#ece6d6;border-color:#8d8398}
 :focus-visible{outline:4px solid var(--t);outline-offset:2px}
-main{max-width:1240px;margin:auto;padding:16px;display:grid;gap:16px}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center}header h1{font-size:clamp(22px,3vw,36px);flex:1 1 220px}
 #net{font-size:15px;font-weight:700;padding:6px 12px;border-radius:30px;background:var(--w)}#net.ok{background:var(--t)}
-.scr{background:var(--w);border:12px solid var(--ink);border-radius:28px;padding:clamp(16px,3vw,40px);display:grid;gap:16px;align-content:center}
-.tv .scr{min-height:46vh}.tv .join h2{font-size:clamp(26px,2.9vw,40px)!important}.tv .scr h2{font-size:clamp(28px,4.4vw,60px);text-wrap:balance}
-.th{font-weight:700;color:#b80f5b;font-size:1.1em}
-.an{background:var(--t);border-radius:12px;padding:12px 18px;font-size:clamp(22px,2.6vw,34px);font-weight:700}.an small{display:block;font-size:18px;font-weight:400}
-nav{display:flex;flex-wrap:wrap;gap:10px}nav button{flex:1 1 130px}
-#ts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.t{background:var(--w);border:3px solid var(--ink);border-radius:18px;padding:14px;display:grid;gap:8px;align-content:start}
-.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:20px;overflow-wrap:anywhere}.hd b{font-size:44px}
-.t.rdy{background:#c9f3ee}.rep{font-size:22px;font-weight:700;overflow-wrap:anywhere}
-.pt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pt .on{background:var(--ink);color:#fff}
-.join{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:center}#qr svg{width:100%;height:auto;display:block}ol{margin:0;padding-left:22px}li{margin:8px 0}
-.po{display:grid;gap:10px}.po div{display:flex;justify-content:space-between;align-items:center;border:3px solid var(--ink);border-radius:12px;padding:8px 16px;font-weight:700;font-size:24px}.po .g{background:var(--y)}.po b{font-size:40px}
-.ph main{max-width:520px}.ph h2{font-size:27px}.ph .scr{border-width:8px}.col{display:grid;gap:10px}.col input{width:100%;font-size:20px}.col button{min-height:56px}.warn{background:#ffe1ec;border-radius:12px;padding:12px}
-.cd{display:flex;align-items:center;gap:18px}.cd b{font-size:clamp(48px,7vw,96px);min-width:1.2em}.cd div{flex:1;height:26px;border:3px solid var(--ink);border-radius:20px;overflow:hidden}.cd i{display:block;height:100%;background:var(--t)}.cd i.hot{background:var(--p)}
-.qc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.qc span{border:3px solid var(--ink);border-radius:12px;padding:10px 16px;font-size:clamp(18px,2.2vw,28px);font-weight:700;overflow-wrap:anywhere}
-.cl,.bu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cl div{border:3px solid var(--ink);border-radius:12px;padding:10px 14px}.cl strong{color:#b80f5b}.cl span{display:block;overflow-wrap:anywhere}.bu span{border:3px solid var(--ink);border-radius:12px;padding:8px 14px;font-weight:700}.bu small{display:block;font-weight:400;font-size:16px}h3{margin:0;font-size:24px}.rg{background:var(--y);border-radius:8px;padding:2px 8px;margin-left:8px;font-size:16px}@media(max-width:640px){.cl,.bu{grid-template-columns:minmax(0,1fr)}}
-.ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ba.tr{grid-template-columns:repeat(3,minmax(0,1fr))}.ba>div{border:3px solid var(--ink);border-radius:14px;padding:10px 14px}.ba b{display:block;font-size:30px;color:#b80f5b}.ba strong{display:block;color:#b80f5b}.duo{background:none}.duo>div{background:var(--y)}.duo strong,.duo b{color:var(--ink)}.tv .scr.co{min-height:0;padding:16px 26px;gap:10px}.tv .scr.co h2{font-size:clamp(24px,2.5vw,36px)}.co .an{font-size:26px;padding:8px 16px}.co .big{font-size:18px}.co .bu span{padding:5px 12px}.co .cl div{padding:6px 14px}.co h3{font-size:20px}.mid{text-align:center;font-weight:500}.ba.qu{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:1000px){.ba.qu{grid-template-columns:repeat(2,minmax(0,1fr))}}.tv .join{grid-template-columns:minmax(0,250px) minmax(0,1fr)}.tv .scr:has(.join){padding:20px 26px;min-height:0}.join .ba>div{font-size:16px;line-height:1.3}.li{display:flex;gap:8px;align-items:center;justify-content:space-between}.li span{overflow-wrap:anywhere}.li button{min-height:40px;padding:4px 12px;flex:none}.li .on{background:var(--t)}.reg{margin:0;padding-left:20px}@media(max-width:640px){.tv .join,.ba,.ba.qu,.ba.tr{grid-template-columns:minmax(0,1fr)}}
-.gage{background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px;font-size:clamp(19px,2.2vw,28px)}.gage strong{display:block;color:var(--y)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex}.chip button:first-child{border-radius:12px 0 0 12px;border-right:0}.chip button+button{border-radius:0;border-right:0;padding:8px 10px}.chip button:last-child{border-radius:0 12px 12px 0;border-right:3px solid var(--ink)}.wide{grid-column:1/-1}.t input{width:100%;font-weight:700}
-#cv{display:block;width:100%;background:#fff;border:3px solid var(--ink);border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none}.pic{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}.pic #cv{width:auto;height:min(54vh,44vw);aspect-ratio:4/3}.try{background:#ffe1ec;border-radius:10px;padding:4px 12px;font-size:20px;overflow-wrap:anywhere}.chips .on{background:var(--ink);color:#fff}
-.ink{display:flex;gap:8px}.ink button{flex:1}.ink #cl{flex:none}.ink .on{outline:4px solid var(--y);outline-offset:-8px}@media(max-width:760px){.pic{grid-template-columns:minmax(0,1fr)}.pic #cv{width:100%;height:auto}}
-#pad{width:100%;min-height:52vh;font-size:44px;font-weight:700;border-radius:22px;background:var(--t);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#pad.hit{background:#d8146a;color:#fff}.huge{font-size:120px;text-align:center}.big{font-size:clamp(20px,2.4vw,30px)}
-@media(max-width:640px){#ts,.join{grid-template-columns:minmax(0,1fr)}}
+.scr{background:var(--w);border:8px solid var(--ink);border-radius:28px;padding:clamp(16px,3vw,40px);display:grid;gap:16px;align-content:center}
+.th{font-weight:700;color:var(--r)}
+.an{background:var(--t);border-radius:12px;padding:12px 18px;font-size:22px;font-weight:700}.an small{display:block;font-size:18px;font-weight:400}
+.gage{background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px}.gage strong{display:block;color:var(--y)}
+/* ---- télé : lisible à 5-6 m, tout tient sur un écran */
+html.tv{font-size:min(calc(100vw / 192),calc(100vh / 108));height:100%;overflow:hidden}
+.tv body{height:100%;display:grid;place-items:center;overflow:hidden;font-weight:700;line-height:1.2}
+.tv main{width:192rem;height:108rem;padding:3rem 3.6rem 2rem;display:grid;grid-template-columns:minmax(0,1fr) 65.4rem;grid-template-rows:minmax(0,1fr) auto;gap:2rem 3.4rem}
+.tv #scr{border-width:1.2rem;border-radius:4rem;padding:3rem 4.6rem;display:flex;flex-direction:column;justify-content:space-between;gap:1.4rem;overflow:hidden;font-size:4.2rem}
+#scr>*{flex:none}.tv #scr h2{font-size:2em;line-height:1.05;text-wrap:balance}.tv #scr h2.q2{font:700 1.08em/1.15 Rubik,sans-serif}
+.top{display:flex;justify-content:space-between;color:var(--r);font-size:.9em}
+.qc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.8rem;font-size:1.15em}.qc span{border:.6rem solid var(--ink);border-radius:2.4rem;padding:.42em .6em;overflow-wrap:anywhere}
+.cd{display:flex;align-items:center;gap:3rem}.cd b{font-size:4em;line-height:1!important;min-width:1.15em}.cd>div{flex:1;display:grid;gap:1.2rem}.br{height:4.8rem;border:.6rem solid var(--ink);border-radius:3rem;overflow:hidden}.br i{display:block;height:100%;background:var(--t)}.br i.hot{background:var(--p)}
+.tv .an{border-radius:3rem;padding:.28em .4em;font:400 3em/1 "Lilita One",Impact,sans-serif;overflow-wrap:anywhere}.nb{font-size:.85em;font-weight:500}
+.vif{background:var(--y);border-radius:2.4rem;padding:.5em .75em;font-size:1.1em}.tv .gage{border-radius:2.4rem;padding:.6em .8em;font-size:1.05em}.tv .gage strong{font-size:.9em;margin-bottom:.2em}
+#wn{display:flex;justify-content:space-between;align-items:center;font-size:1.08em}#wn b{font-size:2.6em;line-height:1}
+.tv #ts{display:flex;flex-direction:column;gap:1.4rem}
+.tt{display:flex;justify-content:space-between;font-size:4.2rem;gap:2rem}
+.lgs{flex:1;display:flex;flex-direction:column;gap:.8rem;min-height:0}
+.tv .lg{flex:1 1 0;max-height:7.8rem;min-height:0;width:100%;border:.5rem solid var(--ink);border-radius:2rem;padding:0 1.8rem 0 0;display:flex;align-items:center;gap:1.6rem;font:700 min(4.4rem,calc(48rem / var(--n)))/1 Rubik,sans-serif;overflow:hidden;background:var(--w);color:var(--ink);text-align:left}
+.tv .lg.on{background:#7ff0ea}.lg i{font-style:normal;color:#fff;width:7rem;align-self:stretch;display:grid;place-items:center;flex:none}.lg span{white-space:nowrap}.lg small{flex:1;font-size:.62em;line-height:1.35;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg em{font-style:normal;color:var(--r);flex:none}.lg u{text-decoration:none;min-width:1.4em;text-align:right;flex:none}
+.eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem;color:#fff;text-align:center}.eq div{border-radius:2rem;padding:.9rem;position:relative}.nw{white-space:nowrap}.eq span{display:block;font-size:3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.eq b{font-size:7.4rem;line-height:1;display:block}.eq small{position:absolute;right:.8rem;bottom:.8rem;background:var(--y);color:var(--ink);border-radius:1rem;padding:.2rem .9rem;font-size:3rem}
+.tv nav{grid-column:1/-1;display:flex;gap:1rem;align-items:center}.tv nav button,.tv nav span{font-size:2.1rem;min-height:4.8rem;padding:.4rem 1.6rem;border-width:.25rem;border-radius:1.2rem;white-space:nowrap}.tv nav #net{display:grid;place-items:center;min-height:4.4rem}.tv #gs{display:flex;gap:1rem;padding:0;margin-right:auto}.tv #gs:empty{display:block}.tv nav .on{background:var(--ink);color:#fff}
+/* accueil */
+.join{display:grid;grid-template-columns:34rem minmax(0,1fr);gap:4rem;align-items:center}#qr svg{width:100%;height:auto;display:block}.tv #scr .join h2{font-size:1.7em}.join p{font-size:.88em;font-weight:500;margin-top:.5em}
+.ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem}.ba div{border:.5rem solid var(--ink);border-radius:2.2rem;padding:1.3rem 2.2rem;font-size:.76em;font-weight:500;line-height:1.2}.ba b{display:block;font-size:2em;color:var(--r)}
+.ex{font-size:.8em;font-weight:500;display:grid;gap:.4em}.ex strong{color:var(--r)}
+.ro{border-radius:2.4rem;padding:1.6rem 2rem;display:grid;gap:1.2rem;align-content:start;flex:1;color:#fff}.tv .ro input{width:100%;font:700 3.6rem Rubik,sans-serif;min-height:0;padding:.6rem 1.6rem;border-width:0;border-radius:1.4rem;background:#ffffff2e;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:1rem}.chip{display:inline-flex}.tv .chip button{font:700 3.6rem/1 Rubik,sans-serif;min-height:0;padding:1rem 1.4rem;border:0;border-radius:1.4rem 0 0 1.4rem}.tv .chip button+button{border-radius:0 1.4rem 1.4rem 0;padding:1rem 1.2rem;background:#e9dfc8;font-weight:500}
+#un{border:.5rem solid var(--ink);border-radius:2.4rem;padding:1.4rem 2rem;display:grid;gap:1rem;font-size:3.4rem}
+/* pictionary et podium */
+#cv{display:block;width:100%;background:#fff;border:3px solid var(--ink);border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pic{display:flex;justify-content:space-between;align-items:center;gap:3rem}.tv #scr .pic h2{font-size:1.6em}.pic b{font-size:3em;line-height:1!important}.tv #cv{width:auto;height:64rem;aspect-ratio:4/3;margin:0 auto;border-width:.6rem;border-radius:2.4rem}
+.po{display:grid;gap:1.4rem}.po div{display:flex;justify-content:space-between;align-items:center;border-radius:2.4rem;padding:1rem 3rem;color:#fff;font-size:1.25em}.po b{font-size:1.9em;line-height:1}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem}.duo div{background:var(--y);border-radius:2.4rem;padding:1.4rem 2.4rem;font-size:.85em}.duo b{display:block;font-size:1.8em}.duo div+div{background:var(--ink);color:#fff}
+/* ---- téléphone */
+.ph main{max-width:520px;margin:auto;padding:16px;display:grid;gap:16px}.ph header{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ph header h1{font-size:clamp(22px,3vw,36px);flex:1 1 220px}.ph h2{font-size:27px}
+.col{display:grid;gap:10px}.col input{width:100%;font-size:20px}.col button{min-height:56px}.reg{margin:0;padding-left:20px}.reg li{margin:8px 0}
+.ink{display:flex;gap:8px}.ink button{flex:1}.ink #cl{flex:none}.ink .on{outline:4px solid var(--y);outline-offset:-8px}
+#pad{width:100%;min-height:52vh;font-size:44px;font-weight:700;border-radius:22px;background:var(--t);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#pad.hit{background:#d8146a;color:#fff}.huge{font-size:120px;text-align:center}
 </style></head><body><main id="m"></main>
 <script src="mqtt.min.js"></script><script src="qrcode.js"></script>
 <script>{
 const R=['La cour de récré','Dessins animés','Musique','Télé, ciné','Francs, euros et actu'];
 const Q=`Quel petit animal virtuel de poche fallait-il nourrir et soigner, même en classe ?|Le Tamagotchi|Le Furby|Le Digimon|Le Polly Pocket|Créé par Bandai au Japon en 1996.
 À quel jeu de serpent jouait-on sur les téléphones Nokia ?|Snake|Tetris|Bounce|Pac-Man|
-Comment appelait-on les rondelles de carton que l'on gagnait en les retournant ?|Les pogs|Les billes|Les jojo's|Les tazos en bois|On tapait dessus avec un « kini », plus lourd.
+Quelle souris aux très grands pieds décorait les feuilles que l'on s'échangeait à la récré ?|Diddl|Pucca|Stuart Little|Hello Kitty|
 Quel jouet de combat est une toupie que l'on lance dans une arène ?|Beyblade|Bakugan|Yu-Gi-Oh!|Bionicle|
-Quelle peluche robot à grandes oreilles parlait sa propre langue, dès 1998 ?|Furby|Teddy Ruxpin|Aibo|Gremlin|Sa langue s'appelle le furbish.
+Dans quel jeu de cartes Yugi affronte-t-il Seto Kaiba ?|Yu-Gi-Oh!|Magic|Duel Masters|Pokémon||yu gi oh/yugioh/yugi oh
 Combien y a-t-il de Pokémon dans la première génération, Mew compris ?|151|150|149|251|
 Sur MSN Messenger, comment faisait-on trembler la fenêtre d'un ami ?|Avec un Wizz|Avec un Poke|Avec un Buzz|Avec un Ping|
 Quelle radio a lancé les blogs où toute une génération a écrit « lâche tes coms » ?|Skyrock|NRJ|Fun Radio|Ado FM|Les Skyblogs, lancés en 2002.
-Quelle console portable Nintendo est sortie en 1998 ?|La Game Boy Color|La Game Boy Advance|La Nintendo DS|La Game Gear|
-Qui marque le troisième but de la finale France-Brésil 1998 ?|Emmanuel Petit|Zinédine Zidane|Lilian Thuram|David Trezeguet|Zidane avait marqué les deux premiers.
+Quelle console à deux écrans arrive en Europe en 2005 ?|La Nintendo DS|La PSP|La Game Boy Advance|La Wii||ds/nintendo ds
+Contre quel pays la France perd-elle la finale de la Coupe du monde 2006 ?|L'Italie|Le Portugal|Le Brésil|L'Allemagne|Aux tirs au but, après le coup de tête de Zidane.
 Dans Pokémon, comment s'appellent les deux humains de la Team Rocket qui poursuivent Sacha ?|Jessie et James|Ondine et Pierre|Régis et Giovanni|Flora et Max|
 Dans Totally Spies!, qui complète le trio avec Sam et Clover ?|Alex|Mandy|Britney|Kim|
 De quelle fille Titeuf est-il amoureux ?|Nadia|Dumbo|Ramatou|Nathalie|
 Dans Toy Story, comment s'appelle le garçon à qui appartiennent Woody et Buzz ?|Andy|Sid|Bobby|Kevin|
-Dans Sailor Moon, quel animal est Luna ?|Une chatte|Une lapine|Une chouette|Une renarde|
+Dans Le Monde de Nemo, quel type de poisson est Dory ?|Un poisson-chirurgien|Un poisson-clown|Un poisson-ange|Un poisson-lune||chirurgien/chirurgien bleu/poisson chirurgien bleu
 Dans Les Razmoket, qui est Angelica pour Tommy ?|Sa cousine|Sa grande sœur|Sa voisine|Sa baby-sitter|
 En quelle année sort Le Roi lion au cinéma ?|1994|1992|1996|1998|
 Sur quelle planète est né Sangoku ?|Végéta|Namek|La Terre|Freezer|
-Combien d'extraterrestres squattent la maison des Zinzins de l'espace ?|5|3|4|6|Etno, Candy, Bud, Gorgious et Stéréo.
+Combien d'extraterrestres squattent la maison des Zinzins de l'espace ?|5|3|4|6|Etno, Candy, Bud, Gorgious et Stéréo.|cinq
 Dans Code Lyoko, quel est le nom du programme ennemi ?|XANA|Aelita|Carthage|Odd|
 Quel groupe danois chante Barbie Girl ?|Aqua|Ace of Base|Vengaboys|Whigfield|Sorti en 1997.
 Qui remporte la toute première Star Academy en France ?|Jenifer|Nolwenn Leroy|Mario|Élodie Frégé|Finale en janvier 2002.
-Quelle émission a révélé les L5 en 2001 ?|Popstars|Star Academy|Nouvelle Star|Graines de star|
-Quel était le surnom de Victoria Beckham dans les Spice Girls ?|Posh Spice|Ginger Spice|Sporty Spice|Baby Spice|
-De quelle comédie musicale vient la chanson Belle ?|Notre-Dame de Paris|Roméo et Juliette|Les Dix Commandements|Le Roi Soleil|Avec Garou, Daniel Lavoie et Patrick Fiori.
-Quel groupe italien chante Blue (Da Ba Dee) ?|Eiffel 65|Gigi D'Agostino|Prezioso|Corona|
-Quelle chanteuse a écrit Moi... Lolita pour Alizée ?|Mylène Farmer|Zazie|Lara Fabian|Ophélie Winter|Musique de Laurent Boutonnat, en 2000.
-Quel duo espagnol a fait danser le monde entier avec Macarena ?|Los del Río|Las Ketchup|Los Lobos|Gipsy Kings|
+Quelle émission de M6 a révélé Amel Bent en 2004 ?|Nouvelle Star|Star Academy|Popstars|Graines de star|
+Quelle chanteuse cartonne avec Umbrella en 2007 ?|Rihanna|Beyoncé|Shakira|Lady Gaga|
+Quel groupe ivoirien chante Premier Gaou ?|Magic System|Alpha Blondy|Kassav'|Espoir 2000|
+Quelle chanteuse accompagne Diam's sur Confessions nocturnes ?|Vitaa|Amel Bent|Kenza Farah|Sheryfa Luna|Sorti en 2006 sur l'album Dans ma bulle.
+Quelle chanson de Shakira accompagne la Coupe du monde 2010 ?|Waka Waka|Hips Don't Lie|Loca|She Wolf|
+Quelle danse électro, née en région parisienne, envahit les cours de collège vers 2007 ?|La Tecktonik|Le krump|Le voguing|La zumba||tektonik/tectonik
 Sur quel album de Daft Punk trouve-t-on One More Time ?|Discovery|Homework|Human After All|Alive 2007|
-Comment s'appelle l'album d'IAM sorti en 1997 ?|L'École du micro d'argent|Ombre est lumière|Paris sous les bombes|Première consultation|C'est l'album de Petit frère.
+Sur quel album de Stromae trouve-t-on Alors on danse ?|Cheese|Racine carrée|Multitude|Subliminal|Sorti en 2010.
 Dans Friends, comment s'appelle le café où se retrouve la bande ?|Central Perk|Monk's Café|MacLaren's|Le Peach Pit|
 Dans Matrix, de quelle couleur est la pilule que prend Néo ?|Rouge|Bleue|Verte|Blanche|
-Qui sont les gagnants de la première saison de Loft Story ?|Loana et Christophe|Loana et Jean-Édouard|Laure et Christophe|Kenza et Steevy|En 2001 sur M6.
-Dans le premier film Taxi, quelle voiture conduit Daniel ?|Une Peugeot 406|Une Peugeot 405|Une Citroën Xantia|Une Renault Safrane|
+Dans Harry Potter, à quelle maison appartient Drago Malefoy ?|Serpentard|Gryffondor|Serdaigle|Poufsouffle|
+Dans le premier film Taxi, quelle voiture conduit Daniel ?|Une Peugeot 406|Une Peugeot 405|Une Citroën Xantia|Une Renault Safrane||406/peugeot 406
 Quels surnoms se donnent Jean et Alex dans Un gars, une fille ?|Loulou et Chouchou|Doudou et Minou|Bibou et Bibiche|Lapin et Poussin|
-Qui joue Numérobis dans Astérix et Obélix : Mission Cléopâtre ?|Jamel Debbouze|Édouard Baer|Gérard Darmon|Dieudonné|
-Qui présentait Qui veut gagner des millions ? à ses débuts en France ?|Jean-Pierre Foucault|Julien Lepers|Vincent Lagaf'|Nagui|
-Combien d'Oscars Titanic a-t-il remportés ?|11|9|10|14|Il avait 14 nominations.
+Qui joue Numérobis dans Astérix et Obélix : Mission Cléopâtre ?|Jamel Debbouze|Édouard Baer|Gérard Darmon|Dieudonné||jamel/debbouze/djamel debbouze
+Qui joue le roi Arthur dans Kaamelott ?|Alexandre Astier|Lionnel Astier|Jean-Christophe Hembert|Franck Pitiot|Il a aussi créé la série.|astier
+Combien d'Oscars Titanic a-t-il remportés ?|11|9|10|14|Il avait 14 nominations.|onze
 Dans Fort Boyard, comment s'appelle la dompteuse de tigres ?|Félindra|Monique|Lady Boo|Passe-Partout|
 Dans Le Dîner de cons, pour quel ministère travaille François Pignon ?|Les Finances|La Culture|L'Intérieur|L'Agriculture|Son ami Cheval y est contrôleur fiscal.
-À quelle date les pièces et billets en euros arrivent-ils dans nos poches ?|Le 1er janvier 2002|Le 1er janvier 1999|Le 1er janvier 2000|Le 1er janvier 2001|Il y a pile 25 ans à minuit ce soir !
-Quel écrivain figurait sur le dernier billet de 50 francs ?|Antoine de Saint-Exupéry|Victor Hugo|Voltaire|Jules Verne|Avec le Petit Prince à côté de lui.
+À quelle date les pièces et billets en euros arrivent-ils dans nos poches ?|Le 1er janvier 2002|Le 1er janvier 1999|Le 1er janvier 2000|Le 1er janvier 2001|Il y a pile 25 ans à minuit ce soir !|2002/janvier 2002/1 janvier 2002
+Quel écrivain figurait sur le dernier billet de 50 francs ?|Antoine de Saint-Exupéry|Victor Hugo|Voltaire|Jules Verne|Avec le Petit Prince à côté de lui.|saint exupery/st exupery/saint ex
 100 francs, cela faisait environ combien d'euros ?|15 €|10 €|20 €|65 €|15,24 € exactement.
-Quel couple figurait sur le dernier billet de 500 francs ?|Pierre et Marie Curie|Sartre et Beauvoir|Napoléon et Joséphine|Les frères Lumière|
-Quelle ministre a donné son nom aux lois sur les 35 heures ?|Martine Aubry|Élisabeth Guigou|Ségolène Royal|Simone Veil|
-Quelle banque américaine fait faillite en septembre 2008 ?|Lehman Brothers|Goldman Sachs|JP Morgan|Morgan Stanley|
+En quelle année sort le premier iPhone ?|2007|2005|2008|2010|
+Quel site de vidéos Google rachète-t-il en 2006 ?|YouTube|Dailymotion|MySpace|Vimeo|
+Quelle banque américaine fait faillite en septembre 2008 ?|Lehman Brothers|Goldman Sachs|JP Morgan|Morgan Stanley||lehman
 Quelle entreprise lance l'iPod en 2001 ?|Apple|Sony|Archos|Samsung|
 Quel est le taux exact : 1 euro = ... francs ?|6,55957|6,95557|6,56955|6,59557|
-Quelle banque française annonce en janvier 2008 une perte de trading de 4,9 milliards d'euros ?|Société Générale|BNP Paribas|Crédit Lyonnais|Natixis|
-Combien de pays passent aux pièces et billets en euros le 1er janvier 2002 ?|12|10|11|15|`.split('\n').map(l=>l.split('|'));
+Quelle banque française annonce en janvier 2008 une perte de trading de 4,9 milliards d'euros ?|Société Générale|BNP Paribas|Crédit Lyonnais|Natixis||socgen/sg
+Qui devient président de la République en 2007 ?|Nicolas Sarkozy|Ségolène Royal|François Hollande|François Bayrou||sarkozy`.split('\n').map(l=>l.split('|'));
 // ?test : partie courte avec d'autres questions, pour vérifier la connexion sans dévoiler le vrai quiz
 const TEST=new URLSearchParams(location.search).has('test'),KTV=TEST?'quizTest2':'quizTV3',TOUS=TEST?2:5,TITRE=TEST?'Test du quiz (bêta)':'Quiz du réveillon 90-2000';
 if(TEST){R[0]='Test de connexion';Q.splice(0,Q.length,...`Quelle est la capitale de la France ?|Paris|Lyon|Marseille|Rouen|Ce test ne compte pas pour ce soir.
@@ -172,7 +187,7 @@ Qui survivrait le plus longtemps sans téléphone ?`.split('\n');
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 function host(){
- document.body.className='tv';
+ document.documentElement.className='tv';
  const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
  // pl : joueurs {id:{nm,t,n}} ; a : réponses {question:{joueur}} ; p : points {question:{joueur}} ; tc : 4 choix affichés ; g : gages ; mg : mini-jeux joués
  const neu=()=>({c:code(),i:-1,s:0,d:30,n:['Les Tamagotchi','Les Pogs','Les Wizz'],pl:{},out:[],p:{},j:[-1,-1,-1],a:{},tc:{},g:{}});
@@ -187,62 +202,76 @@ function host(){
  const pub=c=>{const i=S.i,p=play(),A=S.a[i]||{};send(T+'s',{n:Date.now(),i,s:S.s,nm:S.n,sc:[0,1,2].map(tot),j:S.j,tl:left(),d:S.d,run,
   pl:Object.entries(S.pl).map(([id,x])=>[id,x.nm,x.t,perso(id),p?S.p[i]?.[id]||0:0,p&&A[id]?1:0]),q:p?Q[i][0]:'',th:p?R[i/10|0]:'',ch:p?choices(i):[],tc:p?S.tc[i]||[0,0,0]:[],
   r:p&&S.s==2?Q[i][1]:'',g:p&&S.s==2&&S.g[i]?[S.g[i].id,S.g[i].x]:0,m:S.m?{id:S.m.id,k:S.m.k,ph:S.m.ph,w:S.m.w,x:S.m.k=='vote'?S.m.x:'',d:S.m.d,ws:S.m.ws,wi:S.m.wi}:0},c)};
- $('m').innerHTML=`<header><h1>${TITRE}</h1><span id="net">Connexion en cours</span><button id="so"></button><button id="fs">Plein écran</button><button id="rs">Nouvelle partie</button></header><section class="scr" id="scr"></section><nav><button id="dr">Tirer les équipes au sort</button><button id="du"></button><button id="dw"></button><button id="pv">Précédente</button><button id="tm">Pause</button><button id="rp">Voir la réponse</button><button id="ga">Donner un gage</button><button id="mj">Mini-jeu</button><button id="nx">Suivante</button></nav><section id="ts"></section>`;
+ $('m').innerHTML=`<section class="scr" id="scr"></section><section id="ts"></section><nav><span id="net">Connexion en cours</span><span id="gs"></span><button id="dr">Tirer les équipes au sort</button><button id="du"></button><button id="dw"></button><button id="pv">Précédente</button><button id="tm">Pause</button><button id="rp">Voir la réponse</button><button id="ga">Donner un gage</button><button id="mj">Mini-jeu</button><button id="nx">Suivante</button><button id="so"></button><button id="fs">Plein écran</button><button id="rs">Nouvelle partie</button></nav>`;document.title=TITRE;
  const link=location.href.split('#')[0]+'#'+S.c;
  let sec=0;const tac=l=>{const c=Math.ceil(l);if(c!=sec){sec=c;if(run||S.m?.ph==1)if(c>0&&c<=5)SON.tic()}};
  const tick=()=>{if($('cd')){const h=S.d/2,l=S.tc[S.i]?.[0]?left():Math.max(0,left()-h);$('cd').textContent=Math.ceil(l);$('bar').style.width=Math.min(1,l/h)*100+'%';$('bar').className=l<=5?'hot':'';tac(l)}};
+ const COL=['#c2185b','#0a7672','#4b2aa8'];
+ // réduit le texte du grand panneau jusqu'à ce que tout tienne
+ function fit(){const x=$('scr');let k=4.2;x.style.fontSize=k+'rem';while(x.scrollHeight>x.clientHeight+1&&k>2){k-=.1;x.style.fontSize=k+'rem'}}
+ addEventListener('resize',fit);document.fonts?.ready.then(fit);
+ // colonne de droite : joueurs classés + scores d'équipe. info(id) → on: ligne allumée, d: détail, g: points gagnés, p: corrigeable
+ function rangs(a,b,info){const L=Object.entries(S.pl).map(([id,x])=>({id,nm:x.nm,t:x.t,pts:perso(id)})).sort((x,y)=>y.pts-x.pts||x.nm.localeCompare(y.nm));
+  return`<div class="tt"><span>${a}</span><span>${b}</span></div><div class="lgs" style="--n:${Math.max(9,L.length)}">${L.map(p=>{const o=info(p.id)||{},g=o.p?'button':'div';return`<${g} class="lg ${o.on?'on':''}" ${o.p?`data-p="${p.id}" title="Cliquer pour corriger les points"`:''}><i style="background:${COL[p.t]||'#241046'}">${1+L.filter(x=>x.pts>p.pts).length}</i><span>${e(p.nm)}</span><small>${e(o.d||'')}</small>${o.g?`<em>+${o.g}</em>`:''}<u>${p.pts}</u></${g}>`}).join('')}</div>
+  <div class="eq">${S.n.map((n,t)=>`<div style="background:${COL[t]}"><span>${e(n.replace(/^Les /,''))}</span><b class="n">${tot(t)}</b>${play()&&S.j[t]==S.i&&!S.m?'<small>×2</small>':''}</div>`).join('')}</div>`}
+ const cesure=x=>x.replace(/[^\s<>]+-[^\s<>]+/g,'<span class="nw">$&</span>');
  function draw(){
   const i=S.i,p=play(),A=S.a[i]||{},np=Object.keys(S.pl).length;ls.set(KTV,S);
   $('dr').hidden=$('du').hidden=$('dw').hidden=i>=0;$('dw').textContent=`Entre les questions : ${S.w} s`;$('dr').disabled=!np;$('du').textContent=`Chrono : ${S.d/2} s libre + ${S.d/2} s avec choix`;
   $('pv').hidden=i<0;$('rp').hidden=!p||S.s==2;$('tm').hidden=!p||(S.s==2&&!wt);$('tm').textContent=run||wt?.on?'Pause':'Reprendre';$('ga').hidden=!p||S.s!=2||!np;$('ga').textContent=S.g[i]?'Changer de gage':'Donner un gage';
   $('nx').hidden=i==NQ||(p&&S.s<2);$('nx').textContent=i<0?'Commencer':i==NQ-1?'Voir le podium':'Suivante';$('nx').className='go';$('mj').textContent='Mini-jeu';$('mj').hidden=!p||S.s!=2||!np;
-  $('scr').classList.toggle('co',S.m?S.m.ph==0:p&&S.s==2);if(S.m)return mini();
-  if(i<0){$('scr').innerHTML=`<div class="join"><div><div id="qr"></div><p class="mid">Scannez avec l'appareil photo, puis entrez votre prénom.</p></div><div class="col"><h2>Joue pour toi, marque pour ton équipe</h2><p>Chacun répond sur son téléphone. Tes points comptent pour ton classement personnel et s'ajoutent au score de ton équipe.</p><div class="ba qu"><div><b class="n">2 points</b>Réponse écrite, pendant les ${S.d/2} premières secondes. Les fautes d'accent ne comptent pas.</div><div><b class="n">1 point</b>Bonne case parmi les 4 choix, pendant les ${S.d/2} secondes suivantes.</div><div><b class="n">+1</b>Pour la personne la plus rapide à avoir juste.</div><div><b class="n">×2</b>Joker : une seule fois par équipe, il double ses points sur une question.</div></div><div class="ba tr"><div><strong>${TEST?'Pictionary, au milieu du test':'Pictionary, toutes les 5 questions'}</strong>Une personne dessine, les autres devinent. 5 points pour qui trouve, 3 pour qui dessine.</div><div><strong>Gage</strong>Si personne ne trouve la réponse, le hasard désigne une victime.</div><div><strong>Une seule réponse</strong>Une fois envoyée, elle est définitive. Chut, ne la dites pas tout haut !</div></div></div></div>${location.protocol=='file:'?'<p class="warn">Ouvrez cette page depuis son adresse en ligne pour que les téléphones puissent la rejoindre.</p>':''}`;
+  $('gs').innerHTML='';if(S.m)return mini();
+  if(i<0){$('scr').innerHTML=`<div class="join"><div id="qr"></div><div><h2>Joue pour toi, marque pour ton équipe</h2><p>Scannez le code et entrez votre prénom. Vos points comptent pour vous et s'ajoutent à ceux de l'équipe.</p></div></div><div class="ba"><div><b class="n">2 points</b>Réponse écrite, pendant les ${S.d/2} premières secondes</div><div><b class="n">1 point</b>Avec les 4 choix, pendant les ${S.d/2} secondes suivantes</div><div><b class="n">+1</b>Pour la plus rapide des bonnes réponses</div><div><b class="n">×2</b>Joker, une fois par équipe : ses points sont doublés</div></div><div class="ex"><span><strong>Pictionary</strong> ${TEST?'au milieu du test':'toutes les 5 questions'} : 5 points si tu trouves, 3 si tu dessines.</span><span><strong>Gage</strong> si personne n'a la bonne réponse.</span><span><strong>Une seule réponse</strong> par personne. Les accents ne comptent pas.</span></div>${location.protocol=='file:'?'<p class="th">Ouvrez cette page depuis son adresse en ligne pour que les téléphones puissent la rejoindre.</p>':''}`;
    const q=qrcode(0,'M');q.addData(link);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}
   else if(i==NQ){const o=[0,1,2].sort((a,b)=>tot(b)-tot(a)),m=tot(o[0]),w=o.filter(t=>tot(t)==m);
-   $('scr').innerHTML=`<h2>${TEST?'Test terminé !':w.length>1?'Égalité en tête !':'Victoire : '+e(S.n[w[0]])+' !'}</h2><div class="po">${o.map(t=>`<div class="${tot(t)==m?'g':''}"><span>${e(S.n[t])}</span><b class="n">${tot(t)}</b></div>`).join('')}</div>${w.length>1?'<p><strong>Question subsidiaire, au plus proche :</strong> combien pesait un Nokia 3310, en grammes ?</p><details><summary>Voir la réponse</summary>133 grammes</details>':''}${bulletin()}`}
-  else{const g=S.g[i],f=fast(i);$('scr').innerHTML=`<p class="th">Manche ${(i/10|0)+1} : ${R[i/10|0]}, question ${i+1} sur ${NQ}</p><h2>${Q[i][0]}</h2>${S.s==2?`<div class="an">${Q[i][1]}${Q[i][5]?`<small>${Q[i][5]}</small>`:''}</div>${g?`<div class="gage"><strong>Gage pour ${e(S.pl[g.id]?.nm||'une personne au choix')}</strong>${e(g.x)}</div>`:''}${f?`<p><strong>Le plus rapide : ${e(S.pl[f].nm)}</strong>, en ${A[f].at.toFixed(1).replace('.',',')} s</p>`:''}${classe()}`:`<p class="th">${S.tc[i]?.[0]?'Les 4 choix : 1 point':'Réponse libre : 2 points'}</p>${S.tc[i]?.[0]?`<div class="qc">${choices(i).map(x=>`<span>${e(x)}</span>`).join('')}</div>`:''}<div class="cd"><b class="n" id="cd"></b><div><i id="bar"></i></div></div>`}`;tick();suite()}
-  $('ts').hidden=i==NQ;
+   $('scr').innerHTML=`<h2>${TEST?'Test terminé !':w.length>1?'Égalité en tête !':'Victoire : '+e(S.n[w[0]])+' !'}</h2><div class="po">${o.map(t=>`<div style="background:${COL[t]}"><span>${e(S.n[t])}</span><b class="n">${tot(t)}</b></div>`).join('')}</div>${bulletin()}${w.length>1?'<div class="nb"><strong>Pour départager, au plus proche :</strong> combien pesait un Nokia 3310, en grammes ? <details><summary>Voir la réponse</summary>133 grammes</details></div>':''}`}
+  else{const g=S.g[i],f=fast(i);$('scr').innerHTML=S.s==2?`<h2 class="q2">${cesure(Q[i][0])}</h2><div class="an">${Q[i][1]}</div>${Q[i][5]?`<div class="nb">${Q[i][5]}</div>`:''}${f?`<div class="vif">Le plus rapide : ${e(S.pl[f].nm)}, en ${A[f].at.toFixed(1).replace('.',',')} s</div>`:''}${g?`<div class="gage"><strong>Gage pour ${e(S.pl[g.id]?.nm||'une personne au choix')}</strong>${e(g.x)}</div>`:classe()}`
+   :`<div class="top"><span>${R[i/10|0]}</span><span>${i+1} / ${NQ}</span></div><h2>${cesure(Q[i][0])}</h2>${S.tc[i]?.[0]?`<div class="qc">${choices(i).map(x=>`<span>${e(x)}</span>`).join('')}</div>`:''}<div class="cd"><b class="n" id="cd"></b><div><span>${S.tc[i]?.[0]?'4 choix : 1 point':'Réponse libre : 2 points'}</span><div class="br"><i id="bar"></i></div></div></div>`;tick();suite()}
+  
   const un=Object.entries(S.pl).filter(([,x])=>x.t<0);
   const chip=([id,x])=>`<span class="chip"><button data-m="${id}" title="Changer d'équipe">${e(x.nm)}</button><button data-o="${id}" aria-label="Retirer ${e(x.nm)}">×</button></span>`;
   if(i<0&&document.activeElement?.dataset?.nm)return lob(un,chip);
-  $('ts').innerHTML=S.n.map((n,t)=>`<div class="t ${p&&S.s<2&&team(t).length&&team(t).every(([id])=>A[id])?'rdy':''}">${i<0?`<input id="tn${t}" data-nm="${t}" maxlength="22" aria-label="Nom de l'équipe ${t+1}" value="${e(n)}"><div class="chips" id="c${t}"></div>`:`${tete(n,t)}${team(t).map(([id,x])=>S.s==2?`<div class="li"><span><strong>${e(x.nm)}</strong> ${A[id]?e(A[id].v):'pas de réponse'}</span><button data-p="${id}" class="${S.p[i]?.[id]?'on':''}" title="Corriger les points">+${S.p[i]?.[id]||0}</button></div>`:`<p>${e(x.nm)} ${A[id]?'a répondu':'réfléchit'}</p>`).join('')}${S.j[t]==i?`<p class="th">Joker : points doublés${S.s==2?`, +${gain(i,t)}`:''}</p>`:''}`}</div>`).join('')+(i<0?'<div class="t wide" id="un"></div>':'');
+  if(i<0)$('ts').innerHTML=S.n.map((n,t)=>`<div class="ro" style="background:${COL[t]}"><input id="tn${t}" data-nm="${t}" maxlength="22" aria-label="Nom de l'équipe ${t+1}" value="${e(n)}"><div class="chips" id="c${t}"></div></div>`).join('')+'<div id="un"></div>';
+  else if(i==NQ){const N=notes();$('ts').innerHTML=rangs('Le bulletin','points',id=>{const n=N.find(x=>x.id==id);return{d:`${pl(n.ok,'bonne')}, ${pl(n.ko,'erreur')}${n.g?', '+pl(n.g,'gage'):''}`}})}
+  else if(S.s==2)$('ts').innerHTML=rangs('Le classement','points',id=>{const g=S.p[i]?.[id];return{on:g>0,g,p:1,d:g?'':A[id]?A[id].v:'rien envoyé'}});
+  else $('ts').innerHTML=rangs('La classe',`${Object.keys(S.pl).filter(id=>A[id]).length} sur ${np} ont répondu`,id=>({on:!!A[id]}));
   if(i<0)lob(un,chip);
+  fit();
  }
- const tete=(n,t)=>`<div class="hd"><span>${e(n)}${[0,1,2].some(k=>tot(k)!=tot(t))?`<small class="rg">${['1re','2e','3e'][[0,1,2].filter(k=>tot(k)>tot(t)).length]}</small>`:''}</span><b class="n">${tot(t)}</b></div>`;
- function lob(un,chip){[0,1,2].forEach(t=>$('c'+t).innerHTML=team(t).map(chip).join('')||'<p>Personne pour le moment</p>');
-  const np=Object.keys(S.pl).length;$('un').hidden=!un.length&&np>0;$('un').innerHTML=np?`<p class="th">Connectés, en attente d'équipe : ${un.length}</p><div class="chips">${un.map(chip).join('')}</div>`:'<p class="th">En attente des premiers joueurs</p>'}
- const right=(i,id)=>{const a=S.a[i]?.[id];return !!a&&(a.v==Q[i][1]||(!a.c&&good(a.v,Q[i][1])))};
+ function lob(un,chip){[0,1,2].forEach(t=>$('c'+t).innerHTML=team(t).map(chip).join('')||'');
+  const np=Object.keys(S.pl).length;$('un').hidden=!un.length&&np>0;$('un').innerHTML=np?`<span>Sans équipe : ${un.length}</span><div class="chips">${un.map(chip).join('')}</div>`:'<span>En attente des premiers joueurs</span>'}
+ const right=(i,id)=>{const a=S.a[i]?.[id];return !!a&&(a.v==Q[i][1]||(!a.c&&[Q[i][1],...(Q[i][6]||'').split('/').filter(Boolean)].some(x=>good(a.v,x))))};
  // joueur le plus rapide parmi ceux qui ont des points sur la question
  const fast=i=>S.s==2?Object.keys(S.a[i]||{}).filter(id=>S.pl[id]&&S.p[i]?.[id]>0).sort((x,y)=>S.a[i][x].at-S.a[i][y].at)[0]:0;
  const up=()=>{draw();pub()};
  // pause entre deux questions : la suivante part toute seule, sauf s'il y a un gage à faire
  const attend=()=>{wt={end:Date.now()+S.w*1000,on:1}};
- function suite(){if(!wt)return;if(!$('wn'))$('scr').insertAdjacentHTML('beforeend','<p class="th" id="wn"></p>');
-  const l=Math.max(0,wt.on?(wt.end-Date.now())/1000:wt.rem),q=S.i==NQ-1?'Podium':!S.m&&S.i%TOUS==TOUS-1&&!S.md[S.i]?'Pictionary':'Question suivante';$('wn').textContent=wt.on?`${q} dans ${Math.ceil(l)} s`:`${q} : en pause`;return l}
+ function suite(){if(!wt)return;if(!$('wn'))$('scr').insertAdjacentHTML('beforeend','<div id="wn"><span></span><b class="n"></b></div>');
+  const l=Math.max(0,wt.on?(wt.end-Date.now())/1000:wt.rem),q=S.i==NQ-1?'Podium':!S.m&&S.i%TOUS==TOUS-1&&!S.md[S.i]?'Pictionary':'Question suivante';$('wn').firstChild.textContent=wt.on?q:q+' : en pause';$('wn').lastChild.textContent=Math.ceil(l);return l}
  // bulletin individuel : pts = points, ok = bonnes réponses, ko = erreurs, g = gages
- function notes(){const N={};Object.entries(S.pl).forEach(([id,x])=>N[id]={nm:x.nm,t:x.t,pts:perso(id),ok:0,ko:0,g:0});
+ function notes(){const N={};Object.entries(S.pl).forEach(([id,x])=>N[id]={id,nm:x.nm,t:x.t,pts:perso(id),ok:0,ko:0,g:0});
   Object.entries(S.p).forEach(([q,v])=>Object.keys(S.a[q]||{}).forEach(id=>{if(N[id])v[id]>0?N[id].ok++:N[id].ko++}));
   Object.values(S.g).forEach(g=>{if(N[g.id])N[g.id].g++});return Object.values(N)}
- const pl=(n,x)=>n+' '+x+(n>1?'s':''),mieux=(a,b)=>b.pts-a.pts||a.ko-b.ko,pire=(a,b)=>b.ko-a.ko||a.pts-b.pts;
- function classe(){const N=notes(),box=(t,L)=>L.length?`<div><strong>${t}</strong>${L.join('')}</div>`:'';
-  const top=N.filter(n=>n.pts).sort(mieux).slice(0,3),bad=N.filter(n=>n.ko).sort(pire).slice(0,3),mu=Object.keys(S.p).length>=5?N.filter(n=>!n.ok&&!n.ko):[];
-  const h=box('Têtes de classe',top.map(n=>`<span>${e(n.nm)} : ${pl(n.pts,'point')}</span>`))+box('Mauvais élèves',bad.map(n=>`<span>${e(n.nm)} : ${pl(n.ko,'erreur')}</span>`))+box('Dorment au fond',mu.length?[`<span>${mu.map(n=>e(n.nm)).join(', ')}</span>`]:[]);return h?`<div class="cl">${h}</div>`:''}
- const liste=()=>{const N=notes().sort(mieux);return N.length?`<div class="bu">${N.map(n=>`<span>${1+N.filter(x=>x.pts>n.pts).length}. ${e(n.nm)} : ${pl(n.pts,'point')}<small>${n.t<0?'':e(S.n[n.t])+', '}${pl(n.ok,'bonne')}, ${pl(n.ko,'erreur')}${n.g?', '+pl(n.g,'gage'):''}</small></span>`).join('')}</div>`:''};
+ const pl=(n,x)=>n+' '+x+(n>1?'s':''),pire=(a,b)=>b.ko-a.ko||a.pts-b.pts;
+ function classe(){const N=notes(),bad=N.filter(n=>n.ko).sort(pire).slice(0,3),mu=Object.keys(S.p).length>=5?N.filter(n=>!n.ok&&!n.ko):[];
+  return bad.length||mu.length?`<div class="gage">${bad.length?`<strong>Mauvais élèves</strong>${bad.map((n,k)=>e(n.nm)+' '+(k?n.ko:pl(n.ko,'erreur'))).join(', ')}`:''}${mu.length?`<strong>Dorment au fond</strong>${mu.map(n=>e(n.nm)).join(', ')}`:''}</div>`:''}
  function bulletin(){const N=notes();if(!N.length)return'';const mx=Math.max(...N.map(n=>n.pts)),as=N.filter(n=>n.pts==mx&&mx),ane=N.filter(n=>n.ko).sort(pire)[0];
-  return`<div class="ba duo">${as.length?`<div><strong>Meilleur élève</strong><b class="n">${as.map(n=>e(n.nm)).join(' et ')}</b>${pl(mx,'point')}</div>`:''}${ane?`<div><strong>Bonnet d'âne</strong><b class="n">${e(ane.nm)}</b>${pl(ane.ko,'erreur')}</div>`:''}</div><h3>Le bulletin de la classe</h3>${liste()}`}
+  return`<div class="duo">${as.length?`<div>Meilleur élève<b class="n">${as.map(n=>e(n.nm)).join(' et ')}</b>${pl(mx,'point')}</div>`:''}${ane?`<div>Bonnet d'âne<b class="n">${e(ane.nm)}</b>${pl(ane.ko,'erreur')}</div>`:''}</div>`}
  // ---- mini-jeux : chaque téléphone joue et mesure son score, la télé fait la moyenne par équipe
  function mini(){const m=S.m,M=MINI[m.k],ids=Object.keys(S.pl),fin=m.ph==2;
   ['dr','du','dw','pv','tm','rp','ga'].forEach(x=>$(x).hidden=true);$('mj').hidden=true;$('nx').hidden=false;$('nx').textContent=['Lancer','Terminer maintenant','Continuer le quiz'][m.ph];
   if(m.ph==0){$('pv').hidden=false;$('pv').textContent='Passer'}else $('pv').textContent='Précédente';
   const pic=m.k=='pic',nmd=e(S.pl[m.d]?.nm);
-  if(pic&&m.ph)$('scr').innerHTML=`<div class="pic"><canvas id="cv" width="1000" height="750"></canvas><div class="col"><p class="th">Pictionary</p><h2>${fin?e(m.bt):m.wi<0?nmd+' choisit son mot':'Que dessine '+nmd+' ?'}</h2>${fin?'':'<b class="n huge" id="pt"></b>'}<div class="chips">${m.gs.slice(-8).map(x=>`<span class="try">${e(x)}</span>`).join('')}</div></div></div>`;
-  else $('scr').innerHTML=`<p class="th">Mini-jeu</p><h2>${m.k=='vote'&&m.ph?e(m.x):M.t}</h2>${fin?`<div class="an">${e(m.bt)}</div>`:`<p class="big">${m.ph?`${Object.keys(m.r).length} sur ${ids.length} ont fini`:M.d}</p>`}${m.ph==0?`<p>${pic?`<strong>${nmd} dessine.</strong> 5 points pour la personne qui trouve, 3 pour qui dessine si le mot est trouvé.`:m.k=='vote'?'3 points pour chaque personne qui vote comme la majorité.':'Les 5 meilleurs marquent 5, 4, 3, 2 et 1 point.'}</p><div class="chips">${MK.map(k=>`<button data-g="${k}" class="${k==m.k?'on':''}">${k==m.k&&pic?'Changer de dessinateur':MINI[k].t}</button>`).join('')}</div>${S.i%TOUS==TOUS-1?`<h3>Le classement des joueurs</h3>${liste()}`:''}`:''}`;
+  if(pic&&m.ph)$('scr').innerHTML=`<div class="pic"><h2>${fin?e(m.bt):m.wi<0?nmd+' choisit son mot':'Que dessine '+nmd+' ?'}</h2>${fin?'':'<b class="n" id="pt"></b>'}</div><canvas id="cv" width="1000" height="750"></canvas>`;
+  else $('scr').innerHTML=`<div class="top"><span>Mini-jeu</span></div><h2>${m.k=='vote'&&m.ph?e(m.x):M.t}</h2>${fin?`<div class="an" style="font-size:1.9em">${e(m.bt)}</div>`:m.ph?`<p>${Object.keys(m.r).length} sur ${ids.length} ont fini</p>`:`${pic?`<div class="vif" style="font-size:1.6em">${nmd} dessine !</div>`:''}<p>${M.d}</p><div class="gage"><strong>Les points</strong>${pic?`5 pour la personne qui trouve, 3 pour ${nmd} si le mot est trouvé.`:m.k=='vote'?'3 pour chaque personne qui vote comme la majorité.':'5, 4, 3, 2 et 1 pour les cinq meilleurs.'}</div>`}`;
+  if(m.ph==0)$('gs').innerHTML=MK.map(k=>`<button data-g="${k}" class="${k==m.k?'on':''}">${k==m.k&&pic?'Changer de dessinateur':MINI[k].t}</button>`).join('');
   redraw();
   if(fin&&wt){$('tm').hidden=false;$('tm').textContent=wt.on?'Pause':'Reprendre'}suite();
-  $('ts').hidden=false;$('ts').innerHTML=S.n.map((n,t)=>`<div class="t">${tete(n,t)}${team(t).map(([id,x])=>`<p>${e(x.nm)}${pic?(id==m.d?' dessine':id==m.win?' a trouvé !':''):m.ph==1?(id in m.r?' : fini !':' joue'):fin?' : '+(id in m.r?(m.k=='vote'?(m.top.includes(m.r[id])?'avec la majorité':'autre vote'):M.f(m.r[id])):'pas de score'):''}${fin&&m.p[id]?` <strong>+${m.p[id]}</strong>`:''}</p>`).join('')}</div>`).join('')}
+  const nf=Object.keys(m.r).length;
+  $('ts').innerHTML=rangs('Le classement',m.ph==1&&!pic?`${nf} sur ${ids.length}`:'points',id=>({g:fin?m.p[id]:0,on:fin?m.p[id]>0:pic?id==m.d:m.ph==1&&id in m.r,
+   d:pic?(id==m.d?'dessine':fin&&id==m.win?'a trouvé !':m.gl?.[id]||''):m.ph==1?(id in m.r?'fini':'joue'):fin?(id in m.r?(m.k=='vote'?(m.top.includes(m.r[id])?'avec la majorité':'autre vote'):M.f(m.r[id])):'pas de score'):''}));fit()}
  function redraw(){const x=$('cv')?.getContext('2d');if(x){x.clearRect(0,0,1000,750);ink.s.forEach(k=>line(x,k))}}
- function open(k){wt=null;S.md[S.i]=1;const u=S.mg.map(g=>g.k);S.m={id:Date.now(),k:k||MK.find(x=>x!='pic'&&!u.includes(x))||pick(MK.filter(x=>x!='pic')),ph:0,r:{},gs:[],wi:-1,...drawer(),x:pick(VOTES.filter(v=>!S.mg.some(g=>g.x==v)).concat(S.mg.length>9?VOTES:[])),w:[0,0,0].map(()=>1500+Math.round(Math.random()*3000))};up()}
+ function open(k){wt=null;S.md[S.i]=1;const u=S.mg.map(g=>g.k);S.m={id:Date.now(),k:k||MK.find(x=>x!='pic'&&!u.includes(x))||pick(MK.filter(x=>x!='pic')),ph:0,r:{},gl:{},wi:-1,...drawer(),x:pick(VOTES.filter(v=>!S.mg.some(g=>g.x==v)).concat(S.mg.length>9?VOTES:[])),w:[0,0,0].map(()=>1500+Math.round(Math.random()*3000))};up()}
  const drawer=()=>{const ids=Object.keys(S.pl).filter(x=>x!=S.m?.d),c=id=>S.mg.filter(g=>g.d==id).length,mi=Math.min(...ids.map(c)),us=S.mg.map(g=>g.x),w=WORDS.filter(x=>!us.includes(x)).sort(()=>Math.random()-.5);return{d:pick(ids.filter(x=>c(x)==mi))||Object.keys(S.pl)[0],ws:w.slice(0,3)}};
  const chose=k=>{const m=S.m;m.wi=k;mend=Date.now()+DESSIN*1000;up()};
  function fin(){const m=S.m;if(m?.ph!=1)return;const M=MINI[m.k];if(m.k=='pic'&&m.wi<0)return chose(0);m.ph=2;
@@ -267,7 +296,7 @@ function host(){
   S.i=Math.max(-1,Math.min(NQ,S.i+d));S.s=play()&&S.p[S.i]?2:0;rem=S.d;run=play()&&!S.s?1:0;end=Date.now()+S.d*1000;up();scrollTo(0,0)};
  setInterval(()=>{if(S.m?.ph==1){if(Date.now()>mend)fin();if($('pt')){const l=Math.max(0,(mend-Date.now())/1000);$('pt').textContent=Math.ceil(l);if(S.m.wi>=0)tac(l)}}if(wt?.on&&suite()<=0)return go(1);if(!run)return;if(play()&&!S.s&&!S.tc[S.i]?.[0]&&left()<=S.d/2){S.tc[S.i]=[1,1,1];SON.choix();up()}tick();if(left()<=0)reveal()},200);
  $('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('rp').onclick=reveal;$('ga').onclick=()=>{wt=null;gage();up()};
- $('mj').onclick=()=>open();$('scr').onclick=x=>{const k=x.target.closest('[data-g]')?.dataset.g;if(k&&S.m?.ph==0)open(k)};
+ $('mj').onclick=()=>open();$('gs').onclick=x=>{const k=x.target.closest('[data-g]')?.dataset.g;if(k&&S.m?.ph==0)open(k)};
  $('dr').onclick=()=>{mix();up()};$('du').onclick=()=>{S.d=DUR[(DUR.indexOf(S.d)+1)%3];draw()};
  $('dw').onclick=()=>{S.w=S.w==15?10:S.w==10?12:15;draw()};
  $('tm').onclick=()=>{if(wt){wt=wt.on?{on:0,rem:(wt.end-Date.now())/1000}:{on:1,end:Date.now()+wt.rem*1000};return draw()}if(run){rem=left();run=0}else{end=Date.now()+rem*1000;run=1}up()};
@@ -287,7 +316,7 @@ function host(){
   P.n=n;P.nm=cut(m.nm,14).trim()||'Joueur';
   if(S.m?.ph==1&&S.m.k=='pic'){const M=S.m,g=m.mg;if(g?.id!=M.id)return;
    if(id==M.d){if(M.wi<0&&[0,1,2].includes(g.s))chose(g.s)}
-   else if(M.wi>=0&&g.q&&g.q!=M.r[id]){M.r[id]=g.q;const v=cut(g.s,40);if(good(v,M.ws[M.wi])){M.win=id;fin()}else{M.gs.push(v);draw()}}return}
+   else if(M.wi>=0&&g.q&&g.q!=M.r[id]){M.r[id]=g.q;const v=cut(g.s,40);if(good(v,M.ws[M.wi])){M.win=id;fin()}else{(M.gl??={})[id]=v;draw()}}return}
   if(S.m?.ph==1&&m.mg&&m.mg.id==S.m.id&&!(id in S.m.r)){const v=m.mg.s,M=MINI[S.m.k];
    if(S.m.k=='vote'){if(Object.hasOwn(S.pl,v))S.m.r[id]=v}else if(Number.isFinite(v))S.m.r[id]=Math.max(0,Math.min(M.max,v));
    if(Object.keys(S.pl).every(k=>k in S.m.r))mend=Math.min(mend,Date.now()+700)}
