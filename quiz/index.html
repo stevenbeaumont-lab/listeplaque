@@ -39,6 +39,7 @@ html.tv{font-size:min(calc(100vw / 192),calc(100vh / 108));height:100%;overflow:
 .ro{border-radius:2.4rem;padding:1.6rem 2rem;display:grid;gap:1.2rem;align-content:start;flex:1;color:#fff}.tv .ro input{width:100%;font:700 3.6rem Rubik,sans-serif;min-height:0;padding:.6rem 1.6rem;border-width:0;border-radius:1.4rem;background:#ffffff2e;color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:1rem}.chip{display:inline-flex}.tv .chip button{font:700 3.6rem/1 Rubik,sans-serif;min-height:0;padding:1rem 1.4rem;border:0;border-radius:1.4rem 0 0 1.4rem}.tv .chip button+button{border-radius:0 1.4rem 1.4rem 0;padding:1rem 1.2rem;background:#e9dfc8;font-weight:500}
 #un{border:.5rem solid var(--ink);border-radius:2.4rem;padding:1.4rem 2rem;display:grid;gap:1rem;font-size:3.4rem}
+#ny{position:fixed;inset:0;z-index:9;background:var(--ink);color:var(--y);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;text-align:center;overflow:hidden;font-size:7rem}#ny b{font:400 62rem/.95 "Lilita One",Impact,sans-serif;color:#fff}#ny.fin b{font-size:27rem;color:var(--y)}#ny button{font-size:3.4rem;padding:1.2rem 3rem;z-index:1}#ny i{position:absolute;top:-4rem;width:2rem;height:3.4rem;animation:cf linear infinite}@keyframes cf{to{transform:translateY(116rem) rotate(900deg)}}@media(prefers-reduced-motion:reduce){#ny i{animation:none;top:auto;bottom:0}}
 /* pictionary et podium */
 #cv{display:block;width:100%;background:#fff;border:3px solid var(--ink);border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none}
 .pic{display:flex;justify-content:space-between;align-items:center;gap:3rem}.tv #scr .pic h2{font-size:1.6em}.pic b{font-size:3em;line-height:1!important}.tv #cv{width:auto;height:64rem;aspect-ratio:4/3;margin:0 auto;border-width:.6rem;border-radius:2.4rem}
@@ -71,7 +72,7 @@ Dans Le Monde de Nemo, quel type de poisson est Dory ?|Un poisson-chirurgien|Un 
 Dans Les Razmoket, qui est Angelica pour Tommy ?|Sa cousine|Sa grande sœur|Sa voisine|Sa baby-sitter|
 En quelle année sort Le Roi lion au cinéma ?|1994|1992|1996|1998|
 Sur quelle planète est né Sangoku ?|Végéta|Namek|La Terre|Freezer|
-Combien d'extraterrestres squattent la maison des Zinzins de l'espace ?|5|3|4|6|Etno, Candy, Bud, Gorgious et Stéréo.|cinq
+Dans Les Zinzins de l'espace, lequel des extraterrestres a deux têtes ?|Stéréo|Etno|Gorgious|Candy|
 Dans Code Lyoko, quel est le nom du programme ennemi ?|XANA|Aelita|Carthage|Odd|
 Quel groupe danois chante Barbie Girl ?|Aqua|Ace of Base|Vengaboys|Whigfield|Sorti en 1997.
 Qui remporte la toute première Star Academy en France ?|Jenifer|Nolwenn Leroy|Mario|Élodie Frégé|Finale en janvier 2002.
@@ -91,7 +92,7 @@ Quels surnoms se donnent Jean et Alex dans Un gars, une fille ?|Loulou et Chouch
 Qui joue Numérobis dans Astérix et Obélix : Mission Cléopâtre ?|Jamel Debbouze|Édouard Baer|Gérard Darmon|Dieudonné||jamel/debbouze/djamel debbouze
 Qui joue le roi Arthur dans Kaamelott ?|Alexandre Astier|Lionnel Astier|Jean-Christophe Hembert|Franck Pitiot|Il a aussi créé la série.|astier
 Combien d'Oscars Titanic a-t-il remportés ?|11|9|10|14|Il avait 14 nominations.|onze
-Dans Fort Boyard, comment s'appelle la dompteuse de tigres ?|Félindra|Monique|Lady Boo|Passe-Partout|
+Dans Fort Boyard, comment s'appelle la dompteuse de tigres ?|Félindra|Blanche|Lady Boo|Passe-Partout|
 Dans Le Dîner de cons, pour quel ministère travaille François Pignon ?|Les Finances|La Culture|L'Intérieur|L'Agriculture|Son ami Cheval y est contrôleur fiscal.
 À quelle date les pièces et billets en euros arrivent-ils dans nos poches ?|Le 1er janvier 2002|Le 1er janvier 1999|Le 1er janvier 2000|Le 1er janvier 2001|Il y a pile 25 ans à minuit ce soir !|2002/janvier 2002/1 janvier 2002
 Quel écrivain figurait sur le dernier billet de 50 francs ?|Antoine de Saint-Exupéry|Victor Hugo|Voltaire|Jules Verne|Avec le Petit Prince à côté de lui.|saint exupery/st exupery/saint ex
@@ -220,7 +221,7 @@ function host(){
   $('dr').hidden=$('du').hidden=$('dw').hidden=i>=0;$('dw').textContent=`Entre les questions : ${S.w} s`;$('dr').disabled=!np;$('du').textContent=`Chrono : ${S.d/2} s libre + ${S.d/2} s avec choix`;
   $('pv').hidden=i<0;$('rp').hidden=!p||S.s==2;$('tm').hidden=!p||(S.s==2&&!wt);$('tm').textContent=run||wt?.on?'Pause':'Reprendre';$('ga').hidden=!p||S.s!=2||!np;$('ga').textContent=S.g[i]?'Changer de gage':'Donner un gage';
   $('nx').hidden=i==NQ||(p&&S.s<2);$('nx').textContent=i<0?'Commencer':i==NQ-1?'Voir le podium':'Suivante';$('nx').className='go';$('mj').textContent='Mini-jeu';$('mj').hidden=!p||S.s!=2||!np;
-  $('gs').innerHTML='';if(S.m)return mini();
+  $('gs').innerHTML='';if(S.m)return mini();if(TEST&&i<0)$('gs').innerHTML='<button data-z="1">Essayer le décompte de minuit</button>';
   if(i<0){$('scr').innerHTML=`<div class="join"><div id="qr"></div><div><h2>Joue pour toi, marque pour ton équipe</h2><p>Scannez le code et entrez votre prénom. Vos points comptent pour vous et s'ajoutent à ceux de l'équipe.</p></div></div><div class="ba"><div><b class="n">2 points</b>Réponse écrite, pendant les ${S.d/2} premières secondes</div><div><b class="n">1 point</b>Avec les 4 choix, pendant les ${S.d/2} secondes suivantes</div><div><b class="n">+1</b>Pour la plus rapide des bonnes réponses</div><div><b class="n">×2</b>Joker, une fois par équipe : ses points sont doublés</div></div><div class="ex"><span><strong>Pictionary</strong> ${TEST?'au milieu du test':'toutes les 5 questions'} : 5 points si tu trouves, 3 si tu dessines.</span><span><strong>Gage</strong> si personne n'a la bonne réponse.</span><span><strong>Une seule réponse</strong> par personne. Les accents ne comptent pas.</span></div>${location.protocol=='file:'?'<p class="th">Ouvrez cette page depuis son adresse en ligne pour que les téléphones puissent la rejoindre.</p>':''}`;
    const q=qrcode(0,'M');q.addData(link);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:6,margin:12,scalable:true})}
   else if(i==NQ){const o=[0,1,2].sort((a,b)=>tot(b)-tot(a)),m=tot(o[0]),w=o.filter(t=>tot(t)==m);
@@ -294,9 +295,18 @@ function host(){
   S.p[i]={};ok.forEach((id,k)=>S.p[i][id]=(S.a[i][id].c?1:2)+(k?0:1));S.s=2;SON.gong();ok.length?SON.bravo():SON.rate();if(ok.length)attend();else gage();up()}
  const go=d=>{wt=null;if(S.m){if(d>0)return step();S.m=null;$('pv').textContent='Précédente';return go(1)}if(d>0&&S.s==2&&S.i%TOUS==TOUS-1&&S.i<NQ-1&&!S.md[S.i]&&Object.keys(S.pl).length)return open('pic');clearTimeout(auto);auto=0;if(S.i<0&&d>0)(Object.values(S.pl).every(p=>p.t<0)?mix():Object.values(S.pl).forEach(p=>{if(p.t<0)p.t=small()}));
   S.i=Math.max(-1,Math.min(NQ,S.i+d));S.s=play()&&S.p[S.i]?2:0;rem=S.d;run=play()&&!S.s?1:0;end=Date.now()+S.d*1000;up();scrollTo(0,0)};
- setInterval(()=>{if(S.m?.ph==1){if(Date.now()>mend)fin();if($('pt')){const l=Math.max(0,(mend-Date.now())/1000);$('pt').textContent=Math.ceil(l);if(S.m.wi>=0)tac(l)}}if(wt?.on&&suite()<=0)return go(1);if(!run)return;if(play()&&!S.s&&!S.tc[S.i]?.[0]&&left()<=S.d/2){S.tc[S.i]=[1,1,1];SON.choix();up()}tick();if(left()<=0)reveal()},200);
+ // ---- minuit : à 23 h 59 le 31 décembre, tout se met en pause et le décompte prend l'écran
+ let N0=new Date(2027,0,1).getTime(),ny=null;
+ function minuit(){const l=(N0-Date.now())/1000;
+  if(!ny){if(l>60||l<=0)return false;ny={r:run,w:wt?.on,d:Date.now(),c:-1};if(run){rem=left();run=0}if(ny.w)wt={on:0,rem:(wt.end-Date.now())/1000};
+   document.body.insertAdjacentHTML('beforeend','<div id="ny"><span>Bonne année dans</span><b></b></div>');SON.top();up()}
+  const x=$('ny'),c=Math.max(0,Math.ceil(l));if(c!=ny.c){ny.c=c;if(c){x.querySelector('b').textContent=c;if(c<=10)SON.tic()}else{x.className='fin';
+   x.innerHTML=Array.from({length:70},(_,k)=>`<i style="left:${Math.random()*100}%;background:${['#ffd626','#f0257f','#12b5b0','#ffffff'][k%4]};animation-duration:${3+Math.random()*4}s;animation-delay:-${Math.random()*7}s"></i>`).join('')+`<b>Bonne année ${TEST?'':'2027 '}!</b><button class="go">Reprendre le quiz</button>`;
+   SON.gong();SON.bravo();x.querySelector('button').onclick=()=>{mend+=Date.now()-ny.d;if(ny.r){run=1;end=Date.now()+rem*1000}if(ny.w&&wt)wt={on:1,end:Date.now()+wt.rem*1000};ny=null;N0=0;x.remove();up()}}}
+  return true}
+ setInterval(()=>{if(minuit())return;if(S.m?.ph==1){if(Date.now()>mend)fin();if($('pt')){const l=Math.max(0,(mend-Date.now())/1000);$('pt').textContent=Math.ceil(l);if(S.m.wi>=0)tac(l)}}if(wt?.on&&suite()<=0)return go(1);if(!run)return;if(play()&&!S.s&&!S.tc[S.i]?.[0]&&left()<=S.d/2){S.tc[S.i]=[1,1,1];SON.choix();up()}tick();if(left()<=0)reveal()},200);
  $('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);$('rp').onclick=reveal;$('ga').onclick=()=>{wt=null;gage();up()};
- $('mj').onclick=()=>open();$('gs').onclick=x=>{const k=x.target.closest('[data-g]')?.dataset.g;if(k&&S.m?.ph==0)open(k)};
+ $('mj').onclick=()=>open();$('gs').onclick=x=>{if(x.target.dataset.z){N0=Date.now()+12000;return}const k=x.target.closest('[data-g]')?.dataset.g;if(k&&S.m?.ph==0)open(k)};
  $('dr').onclick=()=>{mix();up()};$('du').onclick=()=>{S.d=DUR[(DUR.indexOf(S.d)+1)%3];draw()};
  $('dw').onclick=()=>{S.w=S.w==15?10:S.w==10?12:15;draw()};
  $('tm').onclick=()=>{if(wt){wt=wt.on?{on:0,rem:(wt.end-Date.now())/1000}:{on:1,end:Date.now()+wt.rem*1000};return draw()}if(run){rem=left();run=0}else{end=Date.now()+rem*1000;run=1}up()};
